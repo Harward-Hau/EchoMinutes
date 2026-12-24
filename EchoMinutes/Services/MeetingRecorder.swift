@@ -215,7 +215,7 @@ final class MeetingRecorder: NSObject {
 
     private func configureAudioSessionLocked() throws {
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.record, mode: .measurement, options: [.allowBluetoothHFP])
+        try session.setCategory(.record, mode: .measurement, options: [.allowBluetooth])
         try session.setActive(true)
     }
 
