@@ -38,10 +38,10 @@ jobs:
           path: build/ipa/EchoMinutes-unsigned.ipa
           if-no-files-found: error
 
-      - name: Publish to Release (v1.0.0)
+      - name: Publish to Release (v1.0.0-ios)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
+          tag_name: v1.0.0-ios
           name: 声纪 EchoMinutes v1.0.0（iOS 未签名 IPA）
           body: |
             iOS / iPadOS 17+ 未签名 IPA，供爱思助手 / Sideloadly 等用 Apple ID 签名安装，或自行用 Xcode 重签。

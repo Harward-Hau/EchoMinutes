@@ -23,7 +23,7 @@ After a successful cloud build, GitHub Actions automatically publishes installer
 
 | Platform | File | Download |
 | --- | --- | --- |
-| iOS / iPadOS (unsigned IPA) | `EchoMinutes-iOS-unsigned.ipa` | [Release v1.0.0](https://github.com/Harward-Hau/EchoMinutes/releases/tag/v1.0.0) |
+| iOS / iPadOS (unsigned IPA) | `EchoMinutes-iOS-unsigned.ipa` | [Release v1.0.0-ios](https://github.com/Harward-Hau/EchoMinutes/releases/tag/v1.0.0-ios) |
 | Android (debug APK) | `EchoMinutes-Android.apk` | [Release v1.0.0-android](https://github.com/Harward-Hau/EchoMinutes/releases/tag/v1.0.0-android) |
 | Windows (native single-file exe) | `EchoMinutes-Windows.exe` | [Release v1.0.0-win](https://github.com/Harward-Hau/EchoMinutes/releases/tag/v1.0.0-win) |
 
@@ -105,7 +105,7 @@ You can still install it, using a **free Apple ID Personal Team**: apps expire a
 
 This project has been compiled and packaged by GitHub Actions:
 
-- **iOS**: built on `macos-15-intel` (Xcode 16.4) into an unsigned IPA (~1.7 MB, arm64, iOS 17.0 minimum, with `EchoMinutesWidgets.appex` embedded) and published to Release `v1.0.0`;
+- **iOS**: built on `macos-15-intel` (Xcode 16.4) into an unsigned IPA (~1.7 MB, arm64, iOS 17.0 minimum, with `EchoMinutesWidgets.appex` embedded) and published to Release `v1.0.0-ios`;
 - **Android**: built on `ubuntu-latest` with JDK 17 and Gradle 8.9 (`assembleDebug`), published as `EchoMinutes-Android.apk` to Release `v1.0.0-android`;
 - **Windows**: built on `windows-latest` with the .NET 8 SDK (`dotnet publish` single-file, self-contained), published as `EchoMinutes-Windows.exe` to Release `v1.0.0-win`.
 

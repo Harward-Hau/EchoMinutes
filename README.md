@@ -23,7 +23,7 @@ GitHub Actions 云编译完成后会自动把安装包发布到 Release，可直
 
 | 平台 | 下载文件 | 下载地址 |
 | --- | --- | --- |
-| iOS / iPadOS（未签名 IPA） | `EchoMinutes-iOS-unsigned.ipa` | [Release v1.0.0](https://github.com/Harward-Hau/EchoMinutes/releases/tag/v1.0.0) |
+| iOS / iPadOS（未签名 IPA） | `EchoMinutes-iOS-unsigned.ipa` | [Release v1.0.0-ios](https://github.com/Harward-Hau/EchoMinutes/releases/tag/v1.0.0-ios) |
 | Android（Debug APK） | `EchoMinutes-Android.apk` | [Release v1.0.0-android](https://github.com/Harward-Hau/EchoMinutes/releases/tag/v1.0.0-android) |
 | Windows（原生单文件 exe） | `EchoMinutes-Windows.exe` | [Release v1.0.0-win](https://github.com/Harward-Hau/EchoMinutes/releases/tag/v1.0.0-win) |
 
@@ -107,7 +107,7 @@ PDF 排版参考了随需求提供的两份导出样例（一份原文、一份�
 
 本项目已通过 GitHub Actions 实际编译并打包：
 
-- iOS：运行器 `macos-15-intel`（Xcode 16.4）构建成功并打包未签名 IPA（约 1.7 MB，arm64，最低 iOS 17.0，已内嵌 `EchoMinutesWidgets.appex` 灵动岛扩展与 AppIcon/Assets.car），自动发布到 Release `v1.0.0`；
+- iOS：运行器 `macos-15-intel`（Xcode 16.4）构建成功并打包未签名 IPA（约 1.7 MB，arm64，最低 iOS 17.0，已内嵌 `EchoMinutesWidgets.appex` 灵动岛扩展与 AppIcon/Assets.car），自动发布到 Release `v1.0.0-ios`；
 - Android：运行器 `ubuntu-latest` + JDK 17 + Gradle 8.9，`assembleDebug` 成功，发布 `EchoMinutes-Android.apk` 到 Release `v1.0.0-android`；
 - Windows：运行器 `windows-latest` + .NET 8 SDK，`dotnet publish` 单文件自包含发布成功，发布 `EchoMinutes-Windows.exe` 到 Release `v1.0.0-win`；
 - CI 只验证编译与打包；真机录音、语音识别、灵动岛与免费签名流程仍需安装后验证。
