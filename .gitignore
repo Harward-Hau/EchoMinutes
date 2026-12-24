@@ -1,0 +1,23 @@
+# Secrets (contains the bundled API key; use Secrets.example.xcconfig as template)
+Config/Secrets.xcconfig
+
+# Xcode
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xcresult
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Tooling / local data
+.workbuddy-ai/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+EchoMinutes-iOS-Project.zip
+build/

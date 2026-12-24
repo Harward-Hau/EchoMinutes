@@ -1,0 +1,47 @@
+name: 功能建议
+description: 提出新功能、模板、导出样式或体验改进
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决的问题
+      description: 描述当前的不便或缺失场景，而不是直接跳到方案
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 你希望它如何工作？是否参考了其他产品或具体样例？
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及模块
+      options:
+        - 录音 / 实时转写 / 说话人
+        - 翻译 / 实时总结 / 模板
+        - 笔记 / 附件 / 多模态
+        - 云空间 / 同步 / 跨端
+        - PDF / Word / Markdown 导出
+        - 灵动岛 / 动态玻璃 / 界面
+        - 模型接入 / 设置
+        - 安装 / 构建 / 文档
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 备选方案或取舍
+      description: 是否考虑过其他做法？是否影响 iOS 17 兼容性、隐私或费用？
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 确认
+      options:
+        - label: 我已搜索现有 Issue，确认不是重复建议
+          required: true

@@ -1,0 +1,29 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare local config (no secrets committed)
+        run: cp Config/Secrets.example.xcconfig Config/Secrets.xcconfig
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build unsigned IPA
+        run: bash scripts/build_ipa.sh unsigned
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EchoMinutes-unsigned-ipa
+          path: build/ipa/EchoMinutes-unsigned.ipa
+          if-no-files-found: error
