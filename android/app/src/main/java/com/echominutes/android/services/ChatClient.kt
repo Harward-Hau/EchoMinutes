@@ -20,7 +20,7 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.isJsonNull
+import kotlinx.serialization.json.JsonNull
 
 enum class ChatRole { system, user, assistant }
 
@@ -175,13 +175,13 @@ class ChatClient(private val config: ProviderConfig) {
         private fun extractNonStreamContent(raw: String): String? = runCatching {
             json.parseToJsonElement(raw).jsonObject["choices"]?.jsonArray
                 ?.firstOrNull()?.jsonObject?.get("message")?.jsonObject?.get("content")
-                ?.takeIf { !it.isJsonNull }?.jsonPrimitive?.content
+                ?.takeIf { it !is JsonNull }?.jsonPrimitive?.content
         }.getOrNull()
 
         private fun extractStreamDelta(raw: String): String? = runCatching {
             json.parseToJsonElement(raw).jsonObject["choices"]?.jsonArray
                 ?.firstOrNull()?.jsonObject?.get("delta")?.jsonObject?.get("content")
-                ?.takeIf { !it.isJsonNull }?.jsonPrimitive?.content
+                ?.takeIf { it !is JsonNull }?.jsonPrimitive?.content
         }.getOrNull()
 
         private fun extractError(raw: String): String? = runCatching {

@@ -84,7 +84,7 @@ class ExportService(private val context: Context) {
             }
         }
         fun heading(text: String, level: Int) {
-            val paint = Paint(sansBold).apply {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = sansBold; 
                 color = Color.rgb(0x0F, 0x76, 0x6E)
                 textSize = if (level <= 1) 20f else 15f
             }
@@ -94,12 +94,12 @@ class ExportService(private val context: Context) {
             y += 4
         }
         fun body(text: String, indent: Int = 0) {
-            val paint = Paint(serif).apply { color = Color.rgb(0x1E, 0x29, 0x3B); textSize = 11f }
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = serif;  color = Color.rgb(0x1E, 0x29, 0x3B); textSize = 11f }
             drawLine(text, paint, 17, indent)
         }
         fun divider() {
             ensure(16)
-            val p = Paint(sans).apply { color = Color.rgb(0xE2, 0xE8, 0xF0); strokeWidth = 1f }
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = sans;  color = Color.rgb(0xE2, 0xE8, 0xF0); strokeWidth = 1f }
             c.drawLine(margin.toFloat(), y.toFloat(), (pageWidth - margin).toFloat(), y.toFloat(), p)
             y += 14
         }
@@ -109,10 +109,10 @@ class ExportService(private val context: Context) {
 
         if (includeMinutes) {
             // 信息图头部
-            val titlePaint = Paint(sansBold).apply { color = Color.rgb(0x0F, 0x76, 0x6E); textSize = 24f }
+            val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = sansBold;  color = Color.rgb(0x0F, 0x76, 0x6E); textSize = 24f }
             ensure(40); y += 10
             drawLine(meeting.displayMinutesTitle, titlePaint, 34)
-            val metaPaint = Paint(sans).apply { color = Color.rgb(0x64, 0x74, 0x8B); textSize = 10f }
+            val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = sans;  color = Color.rgb(0x64, 0x74, 0x8B); textSize = 10f }
             drawLine("会议：${meeting.displayMeetingTitle}  ·  模板：${meeting.summaryTemplate.name}", metaPaint, 16)
             drawLine("时长：${TimeFormat.durationLabel(meeting.duration)}  ·  发言人：${MeetingDocuments.speakerList(meeting)}", metaPaint, 16)
             drawLine("时间：${TimeFormat.full(meeting.createdAt)}", metaPaint, 16)
@@ -147,14 +147,14 @@ class ExportService(private val context: Context) {
         }
 
         if (includeTranscript) {
-            val titlePaint = Paint(sansBold).apply { color = Color.rgb(0x33, 0x41, 0x55); textSize = 22f }
+            val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = sansBold;  color = Color.rgb(0x33, 0x41, 0x55); textSize = 22f }
             ensure(40); y += 8
             drawLine(meeting.displayTranscriptTitle, titlePaint, 32)
-            val metaPaint = Paint(sans).apply { color = Color.rgb(0x64, 0x74, 0x8B); textSize = 10f }
+            val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = sans;  color = Color.rgb(0x64, 0x74, 0x8B); textSize = 10f }
             drawLine("会议：${meeting.displayMeetingTitle}  ·  时长：${TimeFormat.durationLabel(meeting.duration)}", metaPaint, 16)
             drawLine("发言人：${MeetingDocuments.speakerList(meeting)}", metaPaint, 16)
             divider()
-            val p = Paint(serif).apply { color = Color.rgb(0x1E, 0x29, 0x3B); textSize = 11f }
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = serif;  color = Color.rgb(0x1E, 0x29, 0x3B); textSize = 11f }
             if (meeting.utterances.isEmpty()) {
                 body("（本次会议没有识别到发言内容。）")
             } else {
@@ -162,7 +162,7 @@ class ExportService(private val context: Context) {
                     val prefix = "[${TimeFormat.timestamp(u.start)}] ${meeting.displayName(u.speakerId)}: "
                     drawLine(prefix + u.text, p, 18)
                     u.translation?.takeIf { it.isNotBlank() }?.let {
-                        val tp = Paint(serif).apply { color = Color.rgb(0x64, 0x74, 0x8B); textSize = 10f }
+                        val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = serif;  color = Color.rgb(0x64, 0x74, 0x8B); textSize = 10f }
                         drawLine("    $it", tp, 16, 16)
                     }
                     y += 4

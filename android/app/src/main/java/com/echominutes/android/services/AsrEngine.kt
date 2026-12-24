@@ -19,7 +19,7 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.isJsonNull
+import kotlinx.serialization.json.JsonNull
 
 /**
  * 可插拔语音转写适配层：
@@ -116,7 +116,7 @@ class AsrEngine(private val provider: ProviderConfig) {
                 utterances.add(TranscriptUtterance(start = 0.0, end = 0.0, speakerId = "S1", text = text, language = LanguageDetector.detect(text)))
             }
         }
-        Success(utterances, lang)
+        Result.Success(utterances, lang)
     }.getOrNull()
 
     companion object {
