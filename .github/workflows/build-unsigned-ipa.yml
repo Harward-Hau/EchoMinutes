@@ -21,9 +21,25 @@ jobs:
       - name: Build unsigned IPA
         run: bash scripts/build_ipa.sh unsigned
 
+      - name: Rename IPA
+        run: cp build/ipa/EchoMinutes-unsigned.ipa build/ipa/EchoMinutes-iOS-unsigned.ipa
+
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: EchoMinutes-unsigned-ipa
           path: build/ipa/EchoMinutes-unsigned.ipa
           if-no-files-found: error
+
+      - name: Publish to Release (v1.0.0)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: 声纪 EchoMinutes v1.0.0（iOS 未签名 IPA）
+          body: |
+            iOS / iPadOS 17+ 未签名 IPA，供爱思助手 / Sideloadly 等用 Apple ID 签名安装，或自行用 Xcode 重签。
+            下载 `EchoMinutes-iOS-unsigned.ipa`；首次打开需在「设置 → 隐私与安全性 → 开发者模式」开启并信任开发者 App。
+          files: build/ipa/EchoMinutes-iOS-unsigned.ipa
+          fail_on_unmatched_files: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
