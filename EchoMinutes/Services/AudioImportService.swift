@@ -87,7 +87,14 @@ enum AsrClient {
         let responseData: Data
         let http: HTTPURLResponse
         do {
-            (responseData, http) = try await URLSession.shared.data(for: request)
+            let (data, rawResponse) = try await URLSession.shared.data(for: request)
+            guard let httpResponse = rawResponse as? HTTPURLResponse else {
+                throw ASRError.invalidResponse("非 HTTP 响应")
+            }
+            responseData = data
+            http = httpResponse
+        } catch let error as ASRError {
+            throw error
         } catch {
             throw ASRError.transport(error.localizedDescription)
         }
@@ -163,10 +170,10 @@ enum AudioImportService {
         let meeting = Meeting(
             title: title,
             audioFileName: audioFileName,
-            minutesTitle: "\(title)纪要",
-            transcriptTitle: "\(title)原文",
             providerName: settings.activeProvider?.name,
-            modelName: settings.activeProvider?.model
+            modelName: settings.activeProvider?.model,
+            minutesTitle: "\(title)纪要",
+            transcriptTitle: "\(title)原文"
         )
         store.add(meeting)
         let dest = store.directory(for: meeting.id).appendingPathComponent(audioFileName)
@@ -179,8 +186,9 @@ enum AudioImportService {
         }
 
         // 读取时长
-        let asset = AVURLAsset(url: dest)
-        let duration = (try? await asset.load(.duration).seconds) ?? 0
+        let asset: AVAsset = AVURLAsset(url: dest)
+        let cmDuration: CMTime? = try? await asset.load(.duration)
+        let duration: TimeInterval = cmDuration.map { CMTimeGetSeconds($0) } ?? 0
         var updated = meeting
         updated.duration = duration
         store.upsert(updated, immediate: false)
