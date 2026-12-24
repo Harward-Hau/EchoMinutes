@@ -43,7 +43,7 @@ jobs:
           if-no-files-found: error
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/回声纪要-Android.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/EchoMinutes-Android.apk
 
       - name: Publish to Release (v1.0.0-android)
         uses: softprops/action-gh-release@v2
@@ -52,8 +52,8 @@ jobs:
           name: 回声纪要 Android 端
           body: |
             Kotlin + Jetpack Compose / Material 3 原生 Debug APK，最低 Android 8.0（API 26）。
-            下载 `回声纪要-Android.apk` 安装（需允许安装未知来源应用）。
-          files: android/app/build/outputs/apk/debug/回声纪要-Android.apk
+            下载 `EchoMinutes-Android.apk` 安装（需允许安装未知来源应用）。
+          files: android/app/build/outputs/apk/debug/EchoMinutes-Android.apk
           fail_on_unmatched_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
