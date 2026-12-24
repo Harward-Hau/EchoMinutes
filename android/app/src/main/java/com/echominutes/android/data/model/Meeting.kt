@@ -99,7 +99,7 @@ data class Meeting(
     val speakerCount: Int
         get() = utterances.map { it.speakerId }.toSet().size
 
-    fun displayName(forSpeaker speakerId: String): String {
+    fun displayName(speakerId: String): String {
         val custom = speakerNames[speakerId]?.trim()
         if (!custom.isNullOrEmpty()) return custom
         if (speakerId.startsWith("S")) {

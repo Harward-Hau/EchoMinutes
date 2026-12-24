@@ -4,7 +4,7 @@ import java.net.URI
 
 /** 与 iOS EndpointResolver 对齐：兼容 Base URL 与完整 /chat/completions 地址，保留 query。 */
 object EndpointResolver {
-    fun chatCompletionsURL(from raw: String): String? {
+    fun chatCompletionsURL(raw: String): String? {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return null
         return try {
@@ -28,5 +28,5 @@ object EndpointResolver {
         }
     }
 
-    fun isValidBaseURL(raw: String): Boolean = chatCompletionsURL(from = raw) != null
+    fun isValidBaseURL(raw: String): Boolean = chatCompletionsURL(raw) != null
 }
