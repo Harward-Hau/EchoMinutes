@@ -69,12 +69,15 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    LabeledContent("应用", value: "声纪 EchoMinutes")
-                    LabeledContent("版本", value: "1.0.0")
-                    LabeledContent("最低系统", value: "iOS / iPadOS 17.0")
-                    LabeledContent("默认模型", value: "讯飞星火 spark-x2.6")
-                    LabeledContent("导出", value: "PDF / Word RTF / Markdown / 录音")
-                    LabeledContent("作者", value: "Harward")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Harward")
+                            .font(.headline)
+                        Text("声纪 EchoMinutes 的作者与维护者。喜欢简洁通透的界面与细腻的交互体验，这个应用由个人独立设计并开源，采用 MIT 协议。欢迎在 GitHub 交流、提建议或参与贡献。")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.vertical, 4)
                     Link(destination: URL(string: "https://github.com/Harward-Hau/EchoMinutes")!) {
                         HStack {
                             Image(systemName: "link")
@@ -86,15 +89,13 @@ struct SettingsView: View {
                     Link(destination: URL(string: "https://github.com/Harward-Hau")!) {
                         HStack {
                             Image(systemName: "person.crop.circle")
-                            Text("关注作者 Harward · github.com/Harward-Hau")
+                            Text("关注 Harward · github.com/Harward-Hau")
                         }
                         .font(.footnote)
                         .foregroundStyle(AppTheme.teal)
                     }
                 } header: {
                     Text("关于")
-                } footer: {
-                    Text("由 Harward 开源维护，MIT 协议。欢迎在 GitHub 提交 Issue、Star 或 Pull Request；纪要模板、AI 追问、结构导图、云空间与信息图导出均已内置。")
                 }
             }
             .navigationTitle("设置")

@@ -176,19 +176,16 @@ fun SettingsScreen(mainVm: MainViewModel, onBack: () -> Unit) {
             Card(Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(14.dp)) {
-                    AboutRow("应用", "声纪 EchoMinutes")
-                    AboutRow("版本", "1.0.0")
-                    AboutRow("作者", "Harward")
-                    AboutRow("协议", "MIT License")
-                    Spacer(Modifier.height(6.dp))
+                    Text("Harward", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(4.dp))
+                    Text("声纪 EchoMinutes 的作者与维护者。喜欢简洁通透的界面与细腻的交互体验，这个应用由个人独立设计并开源，采用 MIT 协议。欢迎在 GitHub 交流、提建议或参与贡献。",
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { openLink("https://github.com/Harward-Hau/EchoMinutes") }) {
                         Text("开源仓库 · github.com/Harward-Hau/EchoMinutes", fontSize = 12.sp)
                     }
                     TextButton(onClick = { openLink("https://github.com/Harward-Hau") }) {
-                        Text("关注作者 Harward · github.com/Harward-Hau", fontSize = 12.sp)
+                        Text("关注 Harward · github.com/Harward-Hau", fontSize = 12.sp)
                     }
-                    Text("由 Harward 开源维护，MIT 协议。欢迎在 GitHub 提交 Issue、Star 或 Pull Request；纪要模板、AI 追问、结构导图、云空间与信息图导出均已内置。",
-                        fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -207,14 +204,6 @@ fun SettingsScreen(mainVm: MainViewModel, onBack: () -> Unit) {
 private fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
     Spacer(Modifier.height(6.dp))
-}
-
-@Composable
-private fun AboutRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp))
-        Text(value, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-    }
 }
 
 @Composable

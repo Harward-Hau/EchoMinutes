@@ -256,14 +256,12 @@ LICENSE                  MIT License
 
 ## 10. 开源与贡献
 
-### 关于作者
+### 关于
 
-**声纪 EchoMinutes** 由 **Harward** 独立开源维护，采用 MIT 协议。
+**Harward** —— 声纪 EchoMinutes 的作者与维护者。喜欢简洁通透的界面与细腻的交互体验，这个应用由个人独立设计并开源，采用 MIT 协议。欢迎在 GitHub 交流、提建议或参与贡献。
 
 - GitHub 仓库：<https://github.com/Harward-Hau/EchoMinutes>
 - 作者主页：<https://github.com/Harward-Hau>
-
-如果这个项目帮到了你，欢迎在 GitHub 点个 **Star**、提交 **Issue** 或发起 **Pull Request**，也欢迎关注作者主页获取更多开源作品。
 
 - **License**：MIT，可自由使用、修改与分发（保留版权与许可声明）。
 - **更新日志**：见 [CHANGELOG.md](CHANGELOG.md)；版本号遵循语义化版本。

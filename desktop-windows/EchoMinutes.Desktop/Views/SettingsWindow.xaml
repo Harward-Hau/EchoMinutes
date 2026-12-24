@@ -33,20 +33,19 @@
       <TextBlock Text="关于" FontSize="17" FontWeight="Bold" Foreground="{StaticResource EmPrimary}" Margin="0,0,0,6"/>
       <Border Style="{StaticResource LiquidGlassCard}" Padding="14" Margin="0,0,0,20">
         <StackPanel>
-          <TextBlock Text="应用：声纪 EchoMinutes · 版本 1.0.0" FontSize="12" Margin="0,0,0,3"/>
-          <TextBlock Text="作者：Harward · 协议：MIT License" FontSize="12" Margin="0,0,0,6"/>
+          <TextBlock Text="Harward" FontSize="14" FontWeight="Bold" Margin="0,0,0,6"/>
+          <TextBlock Text="声纪 EchoMinutes 的作者与维护者。喜欢简洁通透的界面与细腻的交互体验，这个应用由个人独立设计并开源，采用 MIT 协议。欢迎在 GitHub 交流、提建议或参与贡献。"
+                     FontSize="11" Foreground="{StaticResource EmMuted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
           <TextBlock FontSize="12" Margin="0,0,0,4">
             <Hyperlink NavigateUri="https://github.com/Harward-Hau/EchoMinutes" RequestNavigate="Link_RequestNavigate">
               开源仓库 · github.com/Harward-Hau/EchoMinutes
             </Hyperlink>
           </TextBlock>
-          <TextBlock FontSize="12" Margin="0,0,0,8">
+          <TextBlock FontSize="12">
             <Hyperlink NavigateUri="https://github.com/Harward-Hau" RequestNavigate="Link_RequestNavigate">
-              关注作者 Harward · github.com/Harward-Hau
+              关注 Harward · github.com/Harward-Hau
             </Hyperlink>
           </TextBlock>
-          <TextBlock Text="由 Harward 开源维护，MIT 协议。欢迎在 GitHub 提交 Issue、Star 或 Pull Request；纪要模板、AI 追问、结构导图、云空间与信息图导出均已内置。"
-                     FontSize="11" Foreground="{StaticResource EmMuted}" TextWrapping="Wrap"/>
         </StackPanel>
       </Border>
 
