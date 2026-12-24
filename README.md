@@ -1,18 +1,35 @@
-# 声纪 EchoMinutes（iOS / iPadOS 17+ · Android · 桌面 Web 控制台）
+# 声纪 EchoMinutes（iOS / iPadOS 17+ · Android · Windows · 桌面 Web 控制台）
+
+**简体中文 | [English](README.en.md)**
 
 [![Build unsigned IPA](https://github.com/Harward-Hau/EchoMinutes/actions/workflows/build-unsigned-ipa.yml/badge.svg)](https://github.com/Harward-Hau/EchoMinutes/actions/workflows/build-unsigned-ipa.yml)
 [![Build Android APK](https://github.com/Harward-Hau/EchoMinutes/actions/workflows/build-android-apk.yml/badge.svg)](https://github.com/Harward-Hau/EchoMinutes/actions/workflows/build-android-apk.yml)
+[![Build Windows Native EXE](https://github.com/Harward-Hau/EchoMinutes/actions/workflows/build-windows-exe.yml/badge.svg)](https://github.com/Harward-Hau/EchoMinutes/actions/workflows/build-windows-exe.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f766e.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-iOS%20%2F%20Android%20%2F%20Web-4b45c7.svg)](#)
+[![Platform](https://img.shields.io/badge/Platform-iOS%20%2F%20Android%20%2F%20Windows%20%2F%20Web-4b45c7.svg)](#)
 [![Swift](https://img.shields.io/badge/Swift-5.9%2B-f05138.svg)](#)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0%2B-7f52ff.svg)](#)
 [![MDUI](https://img.shields.io/badge/MDUI-2.1-0f766e.svg)](#)
 
-一款跨平台录音纪要应用，**iOS / iPadOS 原生（SwiftUI）+ Android 原生（Kotlin / Jetpack Compose / Material 3）+ 桌面 Web 控制台（MDUI 2）**：中英双语实时转写、区分发言人、实时翻译、**导入本地录音生成纪要**、现场笔记与附件、实时总结、纪要模板、结构导图、AI 追问、云空间资料库，以及双版式（纪要 / 原文）PDF、Word 兼容 RTF 与 Markdown 导出。三端共用同一份 `meeting.json` v1 数据契约与可插拔账号同步框架。
+一款跨平台录音纪要应用，**iOS / iPadOS 原生（SwiftUI）+ Android 原生（Kotlin / Jetpack Compose / Material 3）+ Windows 原生桌面（C# / .NET 8 WPF）+ 桌面 Web 控制台（MDUI 2）**：中英双语实时转写、区分发言人、实时翻译、**导入本地录音生成纪要**、现场笔记与附件、实时总结、纪要模板、结构导图、AI 追问、云空间资料库，以及双版式（纪要 / 原文）PDF、Word 兼容 RTF 与 Markdown 导出。各端共用同一份 `meeting.json` v1 数据契约与可插拔账号同步框架。
 
-> 最低系统：iOS / iPadOS 17.0（已针对 iPhone 14 Pro Max / iOS 17.6 的灵动岛与动态玻璃适配）；Android 8.0（API 26）+；桌面端为离线可用的 MDUI 2 Web 应用，双击 `desktop/index.html` 即可运行。
+> 最低系统：iOS / iPadOS 17.0（已针对 iPhone 14 Pro Max / iOS 17.6 的灵动岛与动态玻璃适配）；Android 8.0（API 26）+；Windows 10 / 11（64 位，单文件 exe 自带 .NET 运行时，无需安装环境）；桌面 Web 控制台为离线可用的 MDUI 2 Web 应用，双击 `desktop/index.html` 即可运行。
 >
 > 开源仓库：<https://github.com/Harward-Hau/EchoMinutes> · 更新日志：[CHANGELOG.md](CHANGELOG.md) · 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md) · 安全策略：[SECURITY.md](SECURITY.md) · 开源协议：[MIT](LICENSE)
+
+## 直接下载（GitHub Release）
+
+GitHub Actions 云编译完成后会自动把安装包发布到 Release，可直接下载：
+
+| 平台 | 下载文件 | 下载地址 |
+| --- | --- | --- |
+| iOS / iPadOS（未签名 IPA） | `EchoMinutes-iOS-unsigned.ipa` | [Release v1.0.0](https://github.com/Harward-Hau/EchoMinutes/releases/tag/v1.0.0) |
+| Android（Debug APK） | `EchoMinutes-Android.apk` | [Release v1.0.0-android](https://github.com/Harward-Hau/EchoMinutes/releases/tag/v1.0.0-android) |
+| Windows（原生单文件 exe） | `EchoMinutes-Windows.exe` | [Release v1.0.0-win](https://github.com/Harward-Hau/EchoMinutes/releases/tag/v1.0.0-win) |
+
+- **iOS**：IPA 为未签名包，请用 Sideloadly 或爱思助手（Apple ID 签名）安装；首次打开需在「设置 → 隐私与安全性 → 开发者模式」开启并信任开发者 App。详见 [docs/INSTALL_WITHOUT_MAC.md](docs/INSTALL_WITHOUT_MAC.md)。
+- **Android**：安装前需允许「未知来源应用」；Debug 包带测试签名，后续更新可直接覆盖安装。
+- **Windows**：下载后双击即可运行（若 SmartScreen 提示未知发布者，选择「仍要运行」）。模型 API Key 在各端设置页内填写，不随安装包分发。
 
 ---
 
@@ -90,12 +107,12 @@ PDF 排版参考了随需求提供的两份导出样例（一份原文、一份�
 
 本项目已通过 GitHub Actions 实际编译并打包：
 
-- 运行器：`macos-15-intel`（Xcode 16.4）构建成功；此前 `macos-26`（Xcode 26.6）也完成了全部 Swift 源码编译（仅差一个已修复的辅助方法）；
-- 产物：`build/ipa/EchoMinutes-unsigned.ipa`（未签名，约 1.6 MB，arm64，最低 iOS 17.0，已内嵌 `EchoMinutesWidgets.appex` 与 AppIcon/Assets.car）；
-- 构建过程中修复了：详情页附件预览缺少路径方法、Xcode 16 SDK 的蓝牙选项名兼容问题；
+- iOS：运行器 `macos-15-intel`（Xcode 16.4）构建成功并打包未签名 IPA（约 1.7 MB，arm64，最低 iOS 17.0，已内嵌 `EchoMinutesWidgets.appex` 灵动岛扩展与 AppIcon/Assets.car），自动发布到 Release `v1.0.0`；
+- Android：运行器 `ubuntu-latest` + JDK 17 + Gradle 8.9，`assembleDebug` 成功，发布 `EchoMinutes-Android.apk` 到 Release `v1.0.0-android`；
+- Windows：运行器 `windows-latest` + .NET 8 SDK，`dotnet publish` 单文件自包含发布成功，发布 `EchoMinutes-Windows.exe` 到 Release `v1.0.0-win`；
 - CI 只验证编译与打包；真机录音、语音识别、灵动岛与免费签名流程仍需安装后验证。
 
-工作流固定在 `macos-15` 运行器上构建（Xcode 16.4），产物名 `EchoMinutes-unsigned-ipa`；Xcode 26.6（`macos-26`）同样已验证可编译全部源码。核心逻辑均附有单元测试（`EchoMinutesTests`，Product → Test 运行）。
+核心逻辑均附有单元测试（`EchoMinutesTests`，Product → Test 运行）。
 
 ---
 
