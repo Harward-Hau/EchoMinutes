@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
+import kotlinx.serialization.encodeToString
 
 /**
  * 本机资料库：每份会议独立目录，保存 meeting.json / minutes.md / transcript.md /

@@ -18,10 +18,21 @@ object TitleSuggester {
                 trimmed.startsWith("Transcript title:") -> transcript = trimmed.removePrefix("Transcript title:").clean()
             }
         }
-        val fallback = heuristic(raw)
+        val fallback = heuristicText(raw)
         return TitleSuggestion(
             minutesTitle = minutes.ifEmpty { fallback.minutesTitle },
             transcriptTitle = transcript.ifEmpty { fallback.transcriptTitle }
+        )
+    }
+
+    /** 从模型返回的原始文本中启发式提取标题；无可用标题时回退到会议内容。 */
+    private fun heuristicText(raw: String): TitleSuggestion {
+        val first = raw.lines().map { it.trim().trim('#', ' ', '*', '-') }
+            .firstOrNull { it.isNotEmpty() }?.take(18).orEmpty()
+        val cleanBase = first.clean()
+        return TitleSuggestion(
+            minutesTitle = cleanBase.ifEmpty { "会议纪要" }.let { "${it}纪要" },
+            transcriptTitle = cleanBase.ifEmpty { "录音原文" }.let { "${it}原文" }
         )
     }
 

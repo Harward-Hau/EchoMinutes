@@ -290,6 +290,27 @@ window.App = (() => {
           <mdui-button variant="tonal" onclick="App.syncNow()">立即同步</mdui-button>
         </div>
       </div>
+      <div class="settings-block">
+        <h3>关于</h3>
+        <div style="font-size:12px;line-height:1.9;color:var(--mdui-color-on-surface-variant)">
+          应用：声纪 EchoMinutes · 版本 1.0.0 · 作者：<strong>Harward</strong> · MIT 协议
+        </div>
+        <div class="toolbar" style="margin-top:8px">
+          <a href="https://github.com/Harward-Hau/EchoMinutes" target="_blank" rel="noopener"
+             style="color:var(--mdui-color-primary);text-decoration:none;font-size:12px">
+            开源仓库 · github.com/Harward-Hau/EchoMinutes
+          </a>
+        </div>
+        <div class="toolbar" style="margin-top:4px">
+          <a href="https://github.com/Harward-Hau" target="_blank" rel="noopener"
+             style="color:var(--mdui-color-primary);text-decoration:none;font-size:12px">
+            关注作者 Harward · github.com/Harward-Hau
+          </a>
+        </div>
+        <div style="font-size:11px;color:var(--mdui-color-on-surface-variant);margin-top:8px">
+          由 Harward 开源维护，MIT 协议。欢迎在 GitHub 提交 Issue、Star 或 Pull Request；纪要模板、AI 追问、结构导图、云空间与信息图导出均已内置。
+        </div>
+      </div>
     `;
   }
 

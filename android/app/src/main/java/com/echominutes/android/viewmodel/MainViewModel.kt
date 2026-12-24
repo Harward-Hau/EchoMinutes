@@ -7,7 +7,7 @@ import com.echominutes.android.AppContainer
 import com.echominutes.android.data.model.Meeting
 import com.echominutes.android.data.model.ProviderConfig
 import com.echominutes.android.data.model.RealtimeOptions
-import com.echominutes.android.data.model.StoredSettings
+import com.echominutes.android.data.local.StoredSettings
 import com.echominutes.android.data.sync.AccountSyncService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
-    private val c: AppContainer get() = (app as com.echominutes.android.EchoMinutesApp).container
+    private val c: AppContainer get() = (getApplication<android.app.Application>() as com.echominutes.android.EchoMinutesApp).container
 
     val meetings: StateFlow<List<Meeting>> = c.meetingStore.meetings
     private val _settings = MutableStateFlow(StoredSettings())

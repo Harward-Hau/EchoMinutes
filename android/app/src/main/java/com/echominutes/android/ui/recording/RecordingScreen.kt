@@ -33,6 +33,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -60,12 +61,12 @@ fun RecordingScreen(
     vm: RecordingViewModel,
     onClose: () -> Unit
 ) {
-    val phase by vm.phase
-    val level by vm.level
-    val elapsed by vm.elapsed
-    val live by vm.liveText
-    val m by vm.meeting
-    val summary by vm.summary
+    val phase by vm.phase.collectAsState()
+    val level by vm.level.collectAsState()
+    val elapsed by vm.elapsed.collectAsState()
+    val live by vm.liveText.collectAsState()
+    val m by vm.meeting.collectAsState()
+    val summary by vm.summary.collectAsState()
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         AuroraHeader(

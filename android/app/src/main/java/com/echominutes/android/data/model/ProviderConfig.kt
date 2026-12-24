@@ -1,5 +1,6 @@
 package com.echominutes.android.data.model
 
+import com.echominutes.android.core.EndpointResolver
 import kotlinx.serialization.Serializable
 
 @Serializable

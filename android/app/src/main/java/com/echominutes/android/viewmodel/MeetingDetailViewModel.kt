@@ -22,7 +22,7 @@ import java.io.File
 import java.time.Instant
 
 class MeetingDetailViewModel(app: Application, val meetingId: String) : AndroidViewModel(app) {
-    private val c: AppContainer get() = (app as com.echominutes.android.EchoMinutesApp).container
+    private val c: AppContainer get() = (getApplication<android.app.Application>() as com.echominutes.android.EchoMinutesApp).container
 
     val meeting = MutableStateFlow<Meeting?>(null)
     val working = MutableStateFlow(false)

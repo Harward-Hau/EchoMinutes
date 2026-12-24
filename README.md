@@ -240,9 +240,10 @@ LICENSE                  MIT License
 | --- | --- | --- | --- |
 | iOS / iPadOS | `EchoMinutes/` | SwiftUI + AVFoundation + Speech + ActivityKit | Xcode 或 GitHub Actions `build-unsigned-ipa.yml` |
 | Android | `android/` | Kotlin 2.0 + Jetpack Compose + Material 3 + OkHttp | Android Studio 或 GitHub Actions `build-android-apk.yml` |
+| Windows 桌面 | `desktop-windows/` | C# / .NET 8 WPF（原生单文件 exe） | Visual Studio 或 GitHub Actions `build-windows-exe.yml` |
 | 桌面 Web 控制台 | `desktop/` | MDUI 2（本地离线资源）+ IndexedDB | 双击 `desktop/index.html` 或任意静态服务器 |
 
-三端共用同一份 `meeting.json` v1 契约、8 类纪要模板、PromptBuilder 语义与可插拔同步框架；视觉统一为简洁通透风与液态玻璃质感（见 `docs/DESIGN.md`）。
+三端（iOS / Android / Windows）共用同一份 `meeting.json` v1 契约、8 类纪要模板、PromptBuilder 语义与可插拔同步框架；视觉统一为简洁通透风与液态玻璃质感（见 `docs/DESIGN.md`）。
 
 ### 后续路线
 
@@ -254,6 +255,15 @@ LICENSE                  MIT License
 ---
 
 ## 10. 开源与贡献
+
+### 关于作者
+
+**声纪 EchoMinutes** 由 **Harward** 独立开源维护，采用 MIT 协议。
+
+- GitHub 仓库：<https://github.com/Harward-Hau/EchoMinutes>
+- 作者主页：<https://github.com/Harward-Hau>
+
+如果这个项目帮到了你，欢迎在 GitHub 点个 **Star**、提交 **Issue** 或发起 **Pull Request**，也欢迎关注作者主页获取更多开源作品。
 
 - **License**：MIT，可自由使用、修改与分发（保留版权与许可声明）。
 - **更新日志**：见 [CHANGELOG.md](CHANGELOG.md)；版本号遵循语义化版本。

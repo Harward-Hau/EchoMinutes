@@ -2,6 +2,8 @@
 
 感谢你愿意改进声纪 EchoMinutes！无论是 Bug 反馈、文档修正、模板补充还是新功能，都欢迎提交 Issue 或 Pull Request。
 
+本项目由 **Harward** 开源维护，仓库地址：<https://github.com/Harward-Hau/EchoMinutes> · 作者主页：<https://github.com/Harward-Hau>。欢迎 Star 和关注。
+
 ## 开发环境
 
 - macOS + Xcode 16 或更新版本（Xcode 26 需要 macOS Sequoia 15.6+）

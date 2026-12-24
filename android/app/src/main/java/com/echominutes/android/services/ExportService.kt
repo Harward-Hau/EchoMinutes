@@ -8,7 +8,7 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.os.Environment
 import com.echominutes.android.core.MeetingDocuments
-import com.echominutes.android.core.MarkdownBlocks
+import com.echominutes.android.core.MarkdownBlock
 import com.echominutes.android.core.TimeFormat
 import com.echominutes.android.data.model.Meeting
 import java.io.File
@@ -27,19 +27,19 @@ class ExportService(private val context: Context) {
     }
 
     fun exportRtf(meeting: Meeting): File {
-        val blocks = MarkdownBlocks.parse(MeetingDocuments.minutesMarkdown(meeting))
+        val blocks = MarkdownBlock.parse(MeetingDocuments.minutesMarkdown(meeting))
         val sb = StringBuilder("{\\rtf1\\ansi\\deff0 {\\fonttbl{\\f0\\fnil\\fcharset0 Sans;}}\n")
         sb.append("\\fs24\\b ${escapeRtf(meeting.displayMinutesTitle)}\\b0\\par\\par\n")
         for (b in blocks) {
             when (b) {
-                is MarkdownBlocks.Heading -> sb.append("\\fs28\\b ${escapeRtf(b.text)}\\b0\\par\n")
-                is MarkdownBlocks.Bullet -> sb.append("\\li${360 + b.level * 220}• ${escapeRtf(b.text)}\\li0\\par\n")
-                is MarkdownBlocks.Checkbox -> sb.append("\\li360${if (b.checked) "☑" else "☐"} ${escapeRtf(b.text)}\\li0\\par\n")
-                is MarkdownBlocks.Numbered -> sb.append("\\li360${b.marker} ${escapeRtf(b.text)}\\li0\\par\n")
-                is MarkdownBlocks.Quote -> sb.append("\\i ${escapeRtf(b.text)}\\i0\\par\n")
-                is MarkdownBlocks.Paragraph -> sb.append("${escapeRtf(b.text)}\\par\n")
-                is MarkdownBlocks.Code -> sb.append("\\f1 ${escapeRtf(b.text)}\\f0\\par\n")
-                is MarkdownBlocks.Divider -> sb.append("\\par\n")
+                is MarkdownBlock.Heading -> sb.append("\\fs28\\b ${escapeRtf(b.text)}\\b0\\par\n")
+                is MarkdownBlock.Bullet -> sb.append("\\li${360 + b.level * 220}• ${escapeRtf(b.text)}\\li0\\par\n")
+                is MarkdownBlock.Checkbox -> sb.append("\\li360${if (b.checked) "☑" else "☐"} ${escapeRtf(b.text)}\\li0\\par\n")
+                is MarkdownBlock.Numbered -> sb.append("\\li360${b.marker} ${escapeRtf(b.text)}\\li0\\par\n")
+                is MarkdownBlock.Quote -> sb.append("\\i ${escapeRtf(b.text)}\\i0\\par\n")
+                is MarkdownBlock.Paragraph -> sb.append("${escapeRtf(b.text)}\\par\n")
+                is MarkdownBlock.Code -> sb.append("\\f1 ${escapeRtf(b.text)}\\f0\\par\n")
+                is MarkdownBlock.Divider -> sb.append("\\par\n")
             }
         }
         sb.append("}")
@@ -117,16 +117,16 @@ class ExportService(private val context: Context) {
             drawLine("时长：${TimeFormat.durationLabel(meeting.duration)}  ·  发言人：${MeetingDocuments.speakerList(meeting)}", metaPaint, 16)
             drawLine("时间：${TimeFormat.full(meeting.createdAt)}", metaPaint, 16)
             divider()
-            for (b in MarkdownBlocks.parse(meeting.summary.ifBlank { "（尚未生成纪要）" })) {
+            for (b in MarkdownBlock.parse(meeting.summary.ifBlank { "（尚未生成纪要）" })) {
                 when (b) {
-                    is MarkdownBlocks.Heading -> heading(b.text, b.level)
-                    is MarkdownBlocks.Paragraph -> body(b.text)
-                    is MarkdownBlocks.Bullet -> body("•  ${b.text}", b.level * 16)
-                    is MarkdownBlocks.Checkbox -> body("${if (b.checked) "☑" else "☐"}  ${b.text}", 16)
-                    is MarkdownBlocks.Numbered -> body("${b.marker}  ${b.text}", 16)
-                    is MarkdownBlocks.Quote -> body("> ${b.text}", 16)
-                    is MarkdownBlocks.Code -> body(b.text, 16)
-                    is MarkdownBlocks.Divider -> divider()
+                    is MarkdownBlock.Heading -> heading(b.text, b.level)
+                    is MarkdownBlock.Paragraph -> body(b.text)
+                    is MarkdownBlock.Bullet -> body("•  ${b.text}", b.level * 16)
+                    is MarkdownBlock.Checkbox -> body("${if (b.checked) "☑" else "☐"}  ${b.text}", 16)
+                    is MarkdownBlock.Numbered -> body("${b.marker}  ${b.text}", 16)
+                    is MarkdownBlock.Quote -> body("> ${b.text}", 16)
+                    is MarkdownBlock.Code -> body(b.text, 16)
+                    is MarkdownBlock.Divider -> divider()
                 }
             }
             divider()

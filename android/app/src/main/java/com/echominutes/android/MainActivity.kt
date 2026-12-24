@@ -20,7 +20,6 @@ import java.io.File
 class MainActivity : ComponentActivity() {
     /** 从外部应用分享进来的音频 Uri（ACTION_SEND）。 */
     var pendingAudioUri: Uri? = null
-        private set
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()

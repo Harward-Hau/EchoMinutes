@@ -74,10 +74,27 @@ struct SettingsView: View {
                     LabeledContent("最低系统", value: "iOS / iPadOS 17.0")
                     LabeledContent("默认模型", value: "讯飞星火 spark-x2.6")
                     LabeledContent("导出", value: "PDF / Word RTF / Markdown / 录音")
+                    LabeledContent("作者", value: "Harward")
+                    Link(destination: URL(string: "https://github.com/Harward-Hau/EchoMinutes")!) {
+                        HStack {
+                            Image(systemName: "link")
+                            Text("开源仓库 · github.com/Harward-Hau/EchoMinutes")
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.teal)
+                    }
+                    Link(destination: URL(string: "https://github.com/Harward-Hau")!) {
+                        HStack {
+                            Image(systemName: "person.crop.circle")
+                            Text("关注作者 Harward · github.com/Harward-Hau")
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.teal)
+                    }
                 } header: {
                     Text("关于")
                 } footer: {
-                    Text("纪要模板、AI 追问、结构导图、云空间与信息图风格导出均已内置；安卓端、电脑端与同账号同步列入后续路线。")
+                    Text("由 Harward 开源维护，MIT 协议。欢迎在 GitHub 提交 Issue、Star 或 Pull Request；纪要模板、AI 追问、结构导图、云空间与信息图导出均已内置。")
                 }
             }
             .navigationTitle("设置")

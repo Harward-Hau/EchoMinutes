@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Navigation;
 using EchoMinutes.Desktop.Models;
 
 namespace EchoMinutes.Desktop.Views;
@@ -98,4 +100,11 @@ public partial class SettingsWindow : Window
     }
 
     private void BtnCancel_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void Link_RequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true }); }
+        catch { /* 无默认浏览器时静默忽略 */ }
+        e.Handled = true;
+    }
 }

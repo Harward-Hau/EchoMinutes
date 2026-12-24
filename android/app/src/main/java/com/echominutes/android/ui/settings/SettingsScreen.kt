@@ -1,5 +1,7 @@
 package com.echominutes.android.ui.settings
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,8 +37,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.echominutes.android.data.model.AuthStyle
 import com.echominutes.android.data.model.DefaultProvider
 import com.echominutes.android.data.model.ProviderConfig
@@ -164,6 +168,30 @@ fun SettingsScreen(mainVm: MainViewModel, onBack: () -> Unit) {
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             Spacer(Modifier.height(24.dp))
+            SectionTitle("关于")
+            val context = LocalContext.current
+            fun openLink(url: String) {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            }
+            Card(Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(14.dp)) {
+                    AboutRow("应用", "声纪 EchoMinutes")
+                    AboutRow("版本", "1.0.0")
+                    AboutRow("作者", "Harward")
+                    AboutRow("协议", "MIT License")
+                    Spacer(Modifier.height(6.dp))
+                    TextButton(onClick = { openLink("https://github.com/Harward-Hau/EchoMinutes") }) {
+                        Text("开源仓库 · github.com/Harward-Hau/EchoMinutes", fontSize = 12.sp)
+                    }
+                    TextButton(onClick = { openLink("https://github.com/Harward-Hau") }) {
+                        Text("关注作者 Harward · github.com/Harward-Hau", fontSize = 12.sp)
+                    }
+                    Text("由 Harward 开源维护，MIT 协议。欢迎在 GitHub 提交 Issue、Star 或 Pull Request；纪要模板、AI 追问、结构导图、云空间与信息图导出均已内置。",
+                        fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Spacer(Modifier.height(24.dp))
         }
     }
 
@@ -179,6 +207,14 @@ fun SettingsScreen(mainVm: MainViewModel, onBack: () -> Unit) {
 private fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
     Spacer(Modifier.height(6.dp))
+}
+
+@Composable
+private fun AboutRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp))
+        Text(value, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    }
 }
 
 @Composable

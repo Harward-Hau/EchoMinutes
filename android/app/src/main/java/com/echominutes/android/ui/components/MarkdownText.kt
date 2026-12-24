@@ -18,17 +18,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.echominutes.android.core.MarkdownBlocks
+import com.echominutes.android.core.MarkdownBlock
 import com.echominutes.android.ui.theme.SummaryAccent
 
 /** 轻量 Markdown 渲染：标题、分级列表、复选框、引用、代码、分隔线、段落。 */
 @Composable
 fun MarkdownText(markdown: String, modifier: Modifier = Modifier) {
-    val blocks = MarkdownBlocks.parse(markdown)
+    val blocks = MarkdownBlock.parse(markdown)
     Column(modifier = modifier.fillMaxWidth()) {
         blocks.forEach { block ->
             when (block) {
-                is MarkdownBlocks.Heading -> {
+                is MarkdownBlock.Heading -> {
                     Spacer(Modifier.height(8.dp))
                     Text(
                         block.text,
@@ -43,28 +43,28 @@ fun MarkdownText(markdown: String, modifier: Modifier = Modifier) {
                     )
                     Spacer(Modifier.height(4.dp))
                 }
-                is MarkdownBlocks.Bullet -> BulletRow(block.level, "•  ", block.text)
-                is MarkdownBlocks.Checkbox -> BulletRow(0, if (block.checked) "☑  " else "☐  ", block.text)
-                is MarkdownBlocks.Numbered -> BulletRow(0, "${block.marker}  ", block.text)
-                is MarkdownBlocks.Quote -> Text(
+                is MarkdownBlock.Bullet -> BulletRow(block.level, "•  ", block.text)
+                is MarkdownBlock.Checkbox -> BulletRow(0, if (block.checked) "☑  " else "☐  ", block.text)
+                is MarkdownBlock.Numbered -> BulletRow(0, "${block.marker}  ", block.text)
+                is MarkdownBlock.Quote -> Text(
                     "> ${block.text}",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(start = 10.dp, top = 4.dp, bottom = 4.dp)
                 )
-                is MarkdownBlocks.Code -> Text(
+                is MarkdownBlock.Code -> Text(
                     block.text, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
                     color = Color(0xFF334155),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(8.dp)
                 )
-                is MarkdownBlocks.Paragraph -> {
+                is MarkdownBlock.Paragraph -> {
                     Text(block.text, fontSize = 14.sp, lineHeight = 21.sp,
                         color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(4.dp))
                 }
-                is MarkdownBlocks.Divider -> {
+                is MarkdownBlock.Divider -> {
                     Spacer(Modifier.height(6.dp))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Spacer(Modifier.height(6.dp))

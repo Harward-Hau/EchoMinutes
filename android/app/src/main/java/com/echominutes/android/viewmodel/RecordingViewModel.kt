@@ -27,7 +27,7 @@ import java.time.Instant
 enum class RecordPhase { idle, recording, stopping, finished }
 
 class RecordingViewModel(app: Application) : AndroidViewModel(app) {
-    private val c: AppContainer get() = (app as com.echominutes.android.EchoMinutesApp).container
+    private val c: AppContainer get() = (getApplication<android.app.Application>() as com.echominutes.android.EchoMinutesApp).container
     private val recorder = AudioRecorder(viewModelScope)
     private val transcriber = SpeechRecognizerTranscriber(app)
 
@@ -194,10 +194,10 @@ class RecordingViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun summarizeNow() {
+    fun summarizeNow() = viewModelScope.launch {
         val provider = c.settingsStore.activeProvider() ?: run {
             notice.value = "请先到「设置 → 模型服务」配置模型。"
-            return
+            return@launch
         }
         val options = c.settingsStore.current().options
         runSummary(provider, options, final = true)

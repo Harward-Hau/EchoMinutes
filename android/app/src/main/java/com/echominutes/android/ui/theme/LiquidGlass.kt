@@ -115,5 +115,5 @@ fun GlassCard(
     cornerRadius: Dp = 18.dp,
     content: @Composable () -> Unit
 ) {
-    Box(modifier = modifier.liquidGlass(cornerRadius = cornerRadius), content = content)
+    Box(modifier = modifier.liquidGlass(cornerRadius = cornerRadius)) { content() }
 }
