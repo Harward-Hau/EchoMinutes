@@ -5,6 +5,10 @@ on:
   push:
     branches: [ main, master ]
 
+concurrency:
+  group: ios-unsigned-ipa
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: macos-15
