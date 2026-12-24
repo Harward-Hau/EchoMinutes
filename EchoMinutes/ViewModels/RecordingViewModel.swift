@@ -124,6 +124,19 @@ final class RecordingViewModel: Identifiable {
         }
     }
 
+    /// 启动失败后就地重试（清理上次失败状态后重新走权限与启动流程）。
+    func retry() async {
+        guard phase == .failed || recorderError != nil else { return }
+        timerTask?.cancel()
+        timerTask = nil
+        recorderError = nil
+        recorderNotice = nil
+        liveText = ""
+        liveTranslation = ""
+        phase = .idle
+        await start()
+    }
+
     /// 结束录音并保存；最终纪要与自动标题会在后台继续完成。
     func stop() {
         guard phase == .recording else { return }

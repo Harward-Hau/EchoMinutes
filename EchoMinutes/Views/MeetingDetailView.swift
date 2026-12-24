@@ -31,6 +31,7 @@ struct MeetingDetailView: View {
     @State private var renameDraft = ""
     @State private var qaInput = ""
     @State private var showSettings = false
+    @State private var showTranscribeConfirm = false
 
     init(store: MeetingStore, settings: AppSettings, meetingID: UUID) {
         self.store = store
@@ -59,6 +60,14 @@ struct MeetingDetailView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 exportMenu
             }
+        }
+        .confirmationDialog("重新识别音频", isPresented: $showTranscribeConfirm, titleVisibility: .visible) {
+            Button("重新识别并替换当前原文", role: .destructive) {
+                model.transcribeAudio(replaceExisting: true)
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("将把这段录音重新转写为原文并替换当前全部原文（包括手动修改的内容），随后自动生成纪要。")
         }
         .sheet(item: Binding(
             get: { model.shareItem },
@@ -396,7 +405,45 @@ struct MeetingDetailView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .disabled(model.isSummarizing)
+                .disabled(model.isSummarizing || model.isTranscribing)
+            }
+
+            if let fileName = meeting.audioFileName, !fileName.isEmpty {
+                HStack(spacing: 8) {
+                    Button {
+                        if meeting.utterances.isEmpty {
+                            model.transcribeAudio(replaceExisting: true)
+                        } else {
+                            showTranscribeConfirm = true
+                        }
+                    } label: {
+                        if model.isTranscribing {
+                            HStack(spacing: 6) {
+                                ProgressView().controlSize(.small)
+                                Text("正在识别音频…").font(.caption.weight(.semibold))
+                            }
+                        } else {
+                            Label(meeting.utterances.isEmpty ? "转写音频为原文" : "重新识别音频",
+                                  systemImage: "waveform.badge.mic")
+                                .font(.caption.weight(.semibold))
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .tint(AppTheme.teal)
+                    .disabled(model.isSummarizing || model.isTranscribing)
+
+                    Spacer()
+                    Text("无需额外配置语音接口，使用系统识别")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                if let status = model.transcribeStatus, !status.isEmpty {
+                    Text(status)
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.teal)
+                }
             }
 
             Picker("展示方式", selection: $summaryViewMode) {
@@ -457,6 +504,38 @@ struct MeetingDetailView: View {
                 isGenerating: model.isGeneratingTitles,
                 onAuto: { model.autoTitles(focus: .transcript) }
             )
+
+            if meeting.audioFileName != nil {
+                HStack(spacing: 10) {
+                    Button {
+                        if meeting.utterances.isEmpty {
+                            model.transcribeAudio(replaceExisting: true)
+                        } else {
+                            showTranscribeConfirm = true
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            if model.isTranscribing {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Image(systemName: "waveform.badge.mic")
+                            }
+                            Text(model.isTranscribing ? "正在识别音频…" : (meeting.utterances.isEmpty ? "从录音自动转写原文" : "重新识别音频"))
+                                .font(.caption.weight(.semibold))
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(AppTheme.teal.opacity(0.12), in: Capsule())
+                        .foregroundStyle(AppTheme.teal)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(model.isSummarizing || model.isTranscribing)
+                    if let status = model.transcribeStatus {
+                        Text(status).font(.caption2).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
 
             HStack(spacing: 6) {
                 Image(systemName: "hand.tap")

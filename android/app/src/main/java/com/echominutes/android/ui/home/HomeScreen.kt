@@ -82,14 +82,14 @@ fun HomeScreen(
     val app = context.applicationContext as com.echominutes.android.EchoMinutesApp
 
     val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) importAudioUri(app, activity, mainVm, uri, scope, snackbar)
+        if (uri != null) importAudioUri(app, activity, mainVm, uri, scope, snackbar, onOpenDetail)
     }
 
     // 处理外部分享进来的音频
     LaunchedEffect(Unit) {
         activity.pendingAudioUri?.let { uri ->
             activity.pendingAudioUri = null
-            importAudioUri(app, activity, mainVm, uri, scope, snackbar)
+            importAudioUri(app, activity, mainVm, uri, scope, snackbar, onOpenDetail)
         }
     }
 
@@ -222,7 +222,8 @@ private fun importAudioUri(
     mainVm: MainViewModel,
     uri: Uri,
     scope: kotlinx.coroutines.CoroutineScope,
-    snackbar: SnackbarHostState
+    snackbar: SnackbarHostState,
+    onOpenDetail: (String) -> Unit
 ) {
     scope.launch {
         snackbar.showSnackbar("正在导入录音并转写…")
@@ -237,10 +238,12 @@ private fun importAudioUri(
             val result = app.container.audioImportService.importAudio(temp, name, provider)
             temp.delete()
             app.container.meetingStore.loadAll()
-            snackbar.showSnackbar(
+            mainVm.showMessage(
                 "已导入《${result.meeting.displayMeetingTitle}》" +
                     (result.transcriptionNote?.let { "：$it" } ?: "")
             )
+            // 导入完成后直接打开会议详情，立刻看到原文与纪要
+            onOpenDetail(result.meeting.id)
         } catch (e: Exception) {
             snackbar.showSnackbar("导入失败：${e.message}")
         }

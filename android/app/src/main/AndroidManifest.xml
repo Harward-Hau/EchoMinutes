@@ -8,6 +8,13 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Android 11+ 应用可见性：不声明此 <queries> 时，SpeechRecognizer.isRecognitionAvailable 可能误报不可用 -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
     <application
         android:name=".EchoMinutesApp"
         android:allowBackup="true"

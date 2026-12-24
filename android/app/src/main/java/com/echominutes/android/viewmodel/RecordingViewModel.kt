@@ -48,6 +48,7 @@ class RecordingViewModel(app: Application) : AndroidViewModel(app) {
     private var finishedId: String? = null
 
     fun start() = viewModelScope.launch {
+        if (phase.value == RecordPhase.recording || phase.value == RecordPhase.stopping) return@launch
         val settings = c.settingsStore.current()
         val provider = c.settingsStore.activeProvider()
         val m = Meeting(
@@ -56,11 +57,24 @@ class RecordingViewModel(app: Application) : AndroidViewModel(app) {
             modelName = provider?.model,
             templateId = com.echominutes.android.data.model.SummaryTemplate.generalId
         )
+        val app = getApplication<android.app.Application>()
+        if (androidx.core.content.ContextCompat.checkSelfPermission(
+                app, android.Manifest.permission.RECORD_AUDIO
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            notice.value = "未获得麦克风权限，无法开始录音。请在系统设置中允许「麦克风」权限后重试。"
+            phase.value = RecordPhase.finished
+            return@launch
+        }
         meeting.value = m
         c.meetingStore.upsert(m)
         finishedId = m.id
         phase.value = RecordPhase.recording
-        RecordingService.start(getApplication())
+        try {
+            RecordingService.start(app)
+        } catch (_: Exception) {
+            notice.value = "录音前台服务启动受限，请保持在应用内录音。"
+        }
         RecordingService.update(title = m.displayMeetingTitle)
 
         val audioFile = File(c.meetingStore.directory(m.id), "audio.m4a")

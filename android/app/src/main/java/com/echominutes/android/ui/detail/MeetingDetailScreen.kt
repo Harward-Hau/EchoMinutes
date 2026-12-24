@@ -68,6 +68,7 @@ fun MeetingDetailScreen(
     onBack: () -> Unit
 ) {
     val m by vm.meeting.collectAsState()
+    val transcribing by vm.transcribing.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     val selected = remember { mutableIntStateOf(0) }
     val exportMenu = remember { mutableStateOf(false) }
@@ -153,6 +154,16 @@ fun MeetingDetailScreen(
                                 Text(if (vm.summarizing.value) "生成中…" else "重新生成纪要")
                             }
                         }
+                        if (!meeting.audioFileName.isNullOrBlank() && meeting.utterances.isEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = { vm.transcribeAudio() },
+                                enabled = !transcribing,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(if (transcribing) "正在转写音频…" else "从录音转写原文并生成纪要")
+                            }
+                        }
                         Spacer(Modifier.height(12.dp))
                         MarkdownText(meeting.summary.ifBlank { "（尚未生成纪要，点击上方按钮生成）" })
                     }
@@ -164,6 +175,22 @@ fun MeetingDetailScreen(
                             modifier = Modifier.fillMaxWidth(), singleLine = true
                         )
                         Spacer(Modifier.height(8.dp))
+                        if (!meeting.audioFileName.isNullOrBlank()) {
+                            OutlinedButton(
+                                onClick = { vm.transcribeAudio() },
+                                enabled = !transcribing,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    when {
+                                        transcribing -> "正在转写音频…"
+                                        meeting.utterances.isEmpty() -> "从录音自动转写原文"
+                                        else -> "重新转写音频"
+                                    }
+                                )
+                            }
+                            Spacer(Modifier.height(8.dp))
+                        }
                         OutlinedTextField(
                             value = "",
                             onValueChange = { if (it.endsWith("\n")) { vm.addManualUtterance(it.trim()); } },

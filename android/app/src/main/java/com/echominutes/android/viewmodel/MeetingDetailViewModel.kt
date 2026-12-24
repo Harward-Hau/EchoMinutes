@@ -8,6 +8,7 @@ import com.echominutes.android.AppContainer
 import com.echominutes.android.data.model.Meeting
 import com.echominutes.android.data.model.TitleMode
 import com.echominutes.android.data.model.TranscriptUtterance
+import com.echominutes.android.services.AsrEngine
 import com.echominutes.android.services.AttachmentService
 import com.echominutes.android.services.ChatClient
 import com.echominutes.android.services.ChatRole
@@ -27,6 +28,7 @@ class MeetingDetailViewModel(app: Application, val meetingId: String) : AndroidV
     val meeting = MutableStateFlow<Meeting?>(null)
     val working = MutableStateFlow(false)
     val summarizing = MutableStateFlow(false)
+    val transcribing = MutableStateFlow(false)
     val message = MutableStateFlow<String?>(null)
     val qaMessages = MutableStateFlow<List<Pair<String, String>>>(emptyList()) // (role, text)
     val qaAnswer = MutableStateFlow("")
@@ -83,6 +85,41 @@ class MeetingDetailViewModel(app: Application, val meetingId: String) : AndroidV
             message.value = "总结失败：${e.message}"
         } finally {
             summarizing.value = false
+        }
+    }
+
+    fun transcribeAudio() = viewModelScope.launch {
+        val m = meeting.value ?: return@launch
+        val fileName = m.audioFileName
+        if (fileName.isNullOrBlank()) {
+            message.value = "当前会议没有可转写的音频文件。"
+            return@launch
+        }
+        val audio = File(c.meetingStore.directory(m.id), fileName)
+        if (!audio.exists() || audio.length() == 0L) {
+            message.value = "找不到录音文件（可能已开启无痕模式删除音频）。"
+            return@launch
+        }
+        val provider = c.settingsStore.activeProvider()
+        if (provider == null || !provider.hasAsr) {
+            message.value = "尚未配置语音转写接口：默认星火对话接口不支持音频转写。请到「设置 → 模型服务 → 编辑」填写兼容 OpenAI 的 ASR 地址（如 https://api.openai.com/v1/audio/transcriptions，模型 whisper-1）后再试；也可在「原文」页手动补录文字。"
+            return@launch
+        }
+        transcribing.value = true
+        try {
+            when (val result = AsrEngine(provider).transcribeFile(audio, fileName)) {
+                is AsrEngine.Result.Success -> {
+                    val sorted = result.utterances.sortedBy { it.start }
+                    commit(m.copy(utterances = sorted))
+                    message.value = "已转写 ${sorted.size} 句原文" + if (provider.isUsable) "，正在生成纪要…" else ""
+                    if (provider.isUsable) resummarize()
+                }
+                is AsrEngine.Result.Failure -> message.value = result.message
+            }
+        } catch (e: Exception) {
+            message.value = "转写失败：${e.message ?: "未知错误"}"
+        } finally {
+            transcribing.value = false
         }
     }
 

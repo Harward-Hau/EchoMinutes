@@ -6,6 +6,8 @@ import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.os.Handler
+import android.os.Looper
 import com.echominutes.android.data.model.LanguageDetector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,6 +27,9 @@ class SpeechRecognizerTranscriber(private val context: Context) {
     private var recognizer: SpeechRecognizer? = null
     private var running = false
     private var locale: Locale = Locale.CHINA
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var consecutiveErrors = 0
+    private var restartRunnable: Runnable? = null
 
     suspend fun start(languageMode: com.echominutes.android.data.model.RecognitionMode) = withContext(Dispatchers.Main) {
         locale = when (languageMode) {
@@ -55,26 +60,65 @@ class SpeechRecognizerTranscriber(private val context: Context) {
     }
 
     private val listener = object : RecognitionListener {
-        override fun onReadyForSpeech(params: Bundle?) {}
+        override fun onReadyForSpeech(params: Bundle?) { consecutiveErrors = 0 }
         override fun onBeginningOfSpeech() {}
         override fun onRmsChanged(rmsdB: Float) {}
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {}
         override fun onError(error: Int) {
             if (!running) return
-            // 静音(5) 与 无匹配(7) 属正常停顿，重启监听
-            if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
-                startListening()
-            } else if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
-                startListening()
-            } else {
-                onError("语音识别中断（错误码 $error）")
+            when (error) {
+                SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> {
+                    // 正常停顿/未听清：短暂延迟后重启监听，避免立即 start 触发 busy
+                    scheduleRestart(delayMs = 350L, errorCode = error)
+                }
+                SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> {
+                    // 先 cancel 释放当前会话，再延迟重启
+                    try { recognizer?.cancel() } catch (_: Exception) {}
+                    scheduleRestart(delayMs = 600L, errorCode = error)
+                }
+                SpeechRecognizer.ERROR_AUDIO, SpeechRecognizer.ERROR_CLIENT -> {
+                    // 常见于与 AudioRecord 同时占用麦克风：先退避重试，多次失败后给出可操作提示并停止重启
+                    consecutiveErrors += 1
+                    if (consecutiveErrors <= 3) {
+                        try { recognizer?.cancel() } catch (_: Exception) {}
+                        scheduleRestart(delayMs = 600L * consecutiveErrors, errorCode = error)
+                    } else {
+                        running = false
+                        onError("实时语音识别与麦克风录音存在冲突（错误码 $error）。录音会继续保存；可稍后用「导入本地录音」走云端转写，或在设置中关闭实时识别后重试。")
+                    }
+                }
+                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
+                    running = false
+                    onError("语音识别未获得麦克风权限，实时转写已停止；录音文件仍会保存。")
+                }
+                SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> {
+                    consecutiveErrors += 1
+                    if (consecutiveErrors <= 4) {
+                        scheduleRestart(delayMs = 1200L * consecutiveErrors, errorCode = error)
+                    } else {
+                        running = false
+                        onError("语音识别网络连接异常，实时转写已暂停。录音会继续保存，可在网络恢复后重试。")
+                    }
+                }
+                else -> {
+                    consecutiveErrors += 1
+                    if (consecutiveErrors <= 3) {
+                        scheduleRestart(delayMs = 1000L, errorCode = error)
+                    } else {
+                        running = false
+                        onError("语音识别中断（错误码 $error），实时转写已停止；录音仍会继续保存。")
+                    }
+                }
             }
         }
         override fun onResults(results: Bundle?) {
             val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-            if (!text.isNullOrBlank()) onFinal(text.trim())
-            if (running) startListening()
+            if (!text.isNullOrBlank()) {
+                consecutiveErrors = 0
+                onFinal(text.trim())
+            }
+            scheduleRestart(delayMs = 250L, errorCode = -1)
         }
         override fun onPartialResults(partialResults: Bundle?) {
             val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
@@ -83,12 +127,28 @@ class SpeechRecognizerTranscriber(private val context: Context) {
         override fun onEvent(eventType: Int, params: Bundle?) {}
     }
 
+    private fun scheduleRestart(delayMs: Long, errorCode: Int) {
+        if (!running) return
+        restartRunnable?.let { mainHandler.removeCallbacks(it) }
+        val r = Runnable {
+            if (!running) return@Runnable
+            try {
+                recognizer?.cancel()
+            } catch (_: Exception) {}
+            mainHandler.postDelayed({ if (running) startListening() }, 150L)
+        }
+        restartRunnable = r
+        mainHandler.postDelayed(r, delayMs)
+    }
+
     fun stop() {
         running = false
         release()
     }
 
     private fun release() {
+        restartRunnable?.let { mainHandler.removeCallbacks(it) }
+        restartRunnable = null
         recognizer?.cancel()
         recognizer?.destroy()
         recognizer = null

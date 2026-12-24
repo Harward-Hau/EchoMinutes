@@ -58,14 +58,25 @@ final class MeetingRecorder: NSObject {
     private var requests: [String: SFSpeechAudioBufferRecognitionRequest] = [:]
     private var tasks: [String: SFSpeechRecognitionTask] = [:]
     private var generation = 0
-    private var taskStartElapsed: TimeInterval = 0
+    /// 每一路识别任务独立版本号，重启某一路不影响其他语言的任务回调。
+    private var localeGeneration: [String: Int] = [:]
+    private var runningLocales: Set<String> = []
+    private var taskStartElapsedByLocale: [String: TimeInterval] = [:]
+    private var taskTextLength: [String: Int] = [:]
+    private var taskUseOnDevice: [String: Bool] = [:]
+    private var localeErrors: [String: Int] = [:]
+    /// 各语言已提交到原文的文本前缀，用于在不重启识别任务的情况下切句。
+    private var committedPrefixes: [String: String] = [:]
+    private var segmentStartElapsed: TimeInterval = 0
     private var candidates: [String: RecognitionCandidate] = [:]
     private var selectedLocale: String?
     private var liveText = ""
     private var liveLanguage = "zh"
-    private var consecutiveErrors = 0
     private var startNotice: String?
-    private var currentTasksUseOnDevice = false
+    // 静默看门狗：有说话声音但长时间没有任何识别回调时自动切换在线或提醒
+    private var speechWithoutResultSeconds: TimeInterval = 0
+    private var didFallbackOnlineForSilence = false
+    private var didWarnNoResult = false
 
     // 说话人分离
     private let diarizer = OnlineSpeakerDiarizer()
@@ -215,7 +226,8 @@ final class MeetingRecorder: NSObject {
 
     private func configureAudioSessionLocked() throws {
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.record, mode: .measurement, options: [.allowBluetooth])
+        // 不使用 .measurement（会关闭系统增益/降噪）与 .allowBluetooth（避免连接蓝牙耳机时切到远距离拾音的耳机麦）
+        try session.setCategory(.record, mode: .default, options: [])
         try session.setActive(true)
     }
 
@@ -235,7 +247,17 @@ final class MeetingRecorder: NSObject {
         speechDuration = 0
         lastCommittedEnd = 0
         levelCounter = 0
-        consecutiveErrors = 0
+        runningLocales.removeAll()
+        localeGeneration.removeAll()
+        taskStartElapsedByLocale.removeAll()
+        taskTextLength.removeAll()
+        taskUseOnDevice.removeAll()
+        localeErrors.removeAll()
+        committedPrefixes.removeAll()
+        segmentStartElapsed = 0
+        speechWithoutResultSeconds = 0
+        didFallbackOnlineForSilence = false
+        didWarnNoResult = false
         writeErrorReported = false
         lastElapsed = 0
         startUptime = 0
@@ -250,124 +272,193 @@ final class MeetingRecorder: NSObject {
 
     private func cancelRecognitionTasksLocked() {
         generation += 1
-        for (_, task) in tasks { task.cancel() }
-        for (_, request) in requests { request.endAudio() }
+        for (locale, task) in tasks {
+            task.cancel()
+            requests[locale]?.endAudio()
+            localeGeneration[locale, default: 0] += 1
+        }
+        for (locale, request) in requests where !tasks.keys.contains(locale) {
+            request.endAudio()
+        }
         tasks.removeAll()
         requests.removeAll()
         candidates.removeAll()
+        committedPrefixes.removeAll()
+        taskUseOnDevice.removeAll()
     }
 
+    /// 全量启动：仅在首次开始录音或整体切换在线/离线时使用。
     private func beginRecognitionLocked() {
         cancelRecognitionTasksLocked()
         liveText = ""
         liveLanguage = "zh"
         selectedLocale = nil
-        generation += 1
-        let currentGeneration = generation
-        taskStartElapsed = currentElapsedLocked()
-        currentTasksUseOnDevice = false
-
+        runningLocales = Set(activeLocales)
+        localeErrors.removeAll()
+        taskStartElapsedByLocale.removeAll()
+        segmentStartElapsed = currentElapsedLocked()
         for locale in activeLocales {
-            guard let recognizer = recognizers[locale] else { continue }
-            let request = SFSpeechAudioBufferRecognitionRequest()
-            request.shouldReportPartialResults = true
-            request.taskHint = .dictation
-            request.addsPunctuation = true
-            let useOnDevice = preferOnDevice && !forceOnline && recognizer.supportsOnDeviceRecognition
-            request.requiresOnDeviceRecognition = useOnDevice
-            if useOnDevice { currentTasksUseOnDevice = true }
-            requests[locale] = request
-
-            let task = recognizer.recognitionTask(with: request) { [weak self] result, error in
-                guard let self else { return }
-                self.queue.async {
-                    self.handleSpeechResultLocked(
-                        locale: locale,
-                        generation: currentGeneration,
-                        result: result,
-                        error: error
-                    )
-                }
-            }
-            tasks[locale] = task
+            startTaskLocked(for: locale)
         }
         emitLiveLocked(force: true)
     }
 
+    /// 启动或重启单一路识别任务；其他语言的任务不受影响。
+    private func startTaskLocked(for locale: String) {
+        guard let recognizer = recognizers[locale], runningLocales.contains(locale) else { return }
+        tasks[locale]?.cancel()
+        requests[locale]?.endAudio()
+        localeGeneration[locale, default: 0] += 1
+        let currentLocaleGen = localeGeneration[locale] ?? 0
+
+        candidates.removeValue(forKey: locale)
+        committedPrefixes[locale] = ""
+        taskTextLength[locale] = 0
+        taskStartElapsedByLocale[locale] = currentElapsedLocked()
+
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.shouldReportPartialResults = true
+        request.taskHint = .dictation
+        request.addsPunctuation = true
+        let useOnDevice = preferOnDevice && !forceOnline && recognizer.supportsOnDeviceRecognition
+        request.requiresOnDeviceRecognition = useOnDevice
+        taskUseOnDevice[locale] = useOnDevice
+        requests[locale] = request
+
+        let task = recognizer.recognitionTask(with: request) { [weak self] result, error in
+            guard let self else { return }
+            self.queue.async {
+                guard self.isRecording, !self.isStopping,
+                      self.localeGeneration[locale] == currentLocaleGen else { return }
+                self.handleSpeechResultLocked(locale: locale, result: result, error: error)
+            }
+        }
+        tasks[locale] = task
+    }
+
+    private func stopTaskLocked(for locale: String) {
+        tasks[locale]?.cancel()
+        requests[locale]?.endAudio()
+        tasks.removeValue(forKey: locale)
+        requests.removeValue(forKey: locale)
+        localeGeneration[locale, default: 0] += 1
+    }
+
+    private func visibleText(for candidate: RecognitionCandidate, locale: String) -> String {
+        let full = candidate.text
+        let prefix = committedPrefixes[locale] ?? ""
+        if !prefix.isEmpty, full.hasPrefix(prefix) {
+            return String(full.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return full.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func recomputeLiveSelectionLocked() {
+        let visibleCandidates: [RecognitionCandidate] = activeLocales.compactMap { locale in
+            guard runningLocales.contains(locale), let c = candidates[locale] else { return nil }
+            let visible = visibleText(for: c, locale: locale)
+            guard !visible.isEmpty else { return nil }
+            return RecognitionCandidate(
+                localeIdentifier: locale,
+                text: visible,
+                confidence: c.confidence,
+                firstSegmentStart: c.firstSegmentStart,
+                lastSegmentEnd: c.lastSegmentEnd
+            )
+        }
+        guard let chosen = BilingualSelector.select(
+            from: visibleCandidates,
+            mode: mode,
+            previousLocale: selectedLocale
+        ), !chosen.text.isEmpty else {
+            if liveText.isEmpty { emitLiveLocked() }
+            return
+        }
+        if chosen.localeIdentifier != selectedLocale || chosen.text != liveText {
+            selectedLocale = chosen.localeIdentifier
+            liveText = chosen.text
+            liveLanguage = LanguageDetector.languageTag(chosen.text)
+            emitLiveLocked()
+        }
+    }
+
     private func handleSpeechResultLocked(
         locale: String,
-        generation: Int,
         result: SFSpeechRecognitionResult?,
         error: Error?
     ) {
-        guard isRecording, !isStopping, generation == self.generation else { return }
-
         if let result {
-            consecutiveErrors = 0
             let best = result.bestTranscription
             let text = best.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
-            let firstStart = best.segments.first?.timestamp ?? 0
-            let lastEnd = best.segments.map { $0.timestamp + $0.duration }.max() ?? 0
+            localeErrors[locale] = 0
+            if !text.isEmpty {
+                speechWithoutResultSeconds = 0
+                didWarnNoResult = false
+            }
             let candidate = RecognitionCandidate(
                 localeIdentifier: locale,
                 text: text,
                 confidence: Self.averageConfidence(best),
-                firstSegmentStart: firstStart,
-                lastSegmentEnd: lastEnd
+                firstSegmentStart: best.segments.first?.timestamp ?? 0,
+                lastSegmentEnd: best.segments.map { $0.timestamp + $0.duration }.max() ?? 0
             )
             candidates[locale] = candidate
-
-            if let chosen = BilingualSelector.select(
-                from: Array(candidates.values),
-                mode: mode,
-                previousLocale: selectedLocale
-            ) {
-                let changed = chosen.localeIdentifier != selectedLocale || chosen.text != liveText
-                selectedLocale = chosen.localeIdentifier
-                if changed {
-                    liveText = chosen.text
-                    liveLanguage = LanguageDetector.languageTag(chosen.text)
-                    emitLiveLocked()
-                }
-            }
+            taskTextLength[locale] = text.count
 
             if result.isFinal {
-                commitLiveLocked(at: currentElapsedLocked())
-                if isRecording && !isStopping {
-                    beginRecognitionLocked()
+                // 该语言任务已自然结束：先保住当前已显示文字，再只重启这一路，不影响其他语言。
+                if selectedLocale == locale, !liveText.isEmpty {
+                    commitLiveLocked(at: currentElapsedLocked())
                 }
+                startTaskLocked(for: locale)
+            } else {
+                recomputeLiveSelectionLocked()
             }
             return
         }
 
         if let error {
-            handleRecognitionErrorLocked(error)
+            handleRecognitionErrorLocked(error, locale: locale)
         }
     }
 
-    private func handleRecognitionErrorLocked(_ error: Error) {
+    private func handleRecognitionErrorLocked(_ error: Error, locale: String) {
         let nsError = error as NSError
         if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled { return }
         if error is CancellationError { return }
+        guard isRecording, !isStopping else { return }
 
-        if !liveText.isEmpty {
+        // 先保存该语言已经显示出来的文字，避免重启丢失
+        if selectedLocale == locale, !liveText.isEmpty {
             commitLiveLocked(at: currentElapsedLocked())
         }
-        consecutiveErrors += 1
 
-        if preferOnDevice && !forceOnline && currentTasksUseOnDevice {
+        let wasOnDevice = taskUseOnDevice[locale] ?? false
+        stopTaskLocked(for: locale)
+        localeErrors[locale, default: 0] += 1
+
+        // 离线识别失败 → 后续统一走在线识别
+        if wasOnDevice && !forceOnline {
             forceOnline = true
-            emit(.notice("离线识别不可用，已切换为在线识别"))
-        } else if consecutiveErrors == 3 {
-            emit(.notice("语音识别暂时不稳定，正在自动重试；录音不会中断"))
+            localeErrors[locale] = 0
+            emit(.notice("设备端离线识别不可用，已自动切换为在线语音识别"))
         }
 
-        cancelRecognitionTasksLocked()
-        let expectedGeneration = generation
-        let delay = min(3.0, 0.3 * Double(consecutiveErrors))
+        // 自动模式下某一路持续报错（如英文在线识别网络不通）→ 隔离该路，保留可用语言继续转写
+        if (localeErrors[locale] ?? 0) >= 3, runningLocales.count > 1 {
+            runningLocales.remove(locale)
+            emit(.notice("\(locale == "zh-CN" ? "中文" : "英文")识别持续异常，已暂时停用该语言识别，不影响录音与另一语言转写"))
+            recomputeLiveSelectionLocked()
+            return
+        }
+
+        let delay = min(2.5, 0.4 * Double(localeErrors[locale] ?? 1))
+        let expectedLocaleGen = localeGeneration[locale] ?? 0
         queue.asyncAfter(deadline: .now() + delay) { [weak self] in
-            guard let self, self.isRecording, !self.isStopping, self.generation == expectedGeneration else { return }
-            self.beginRecognitionLocked()
+            guard let self, self.isRecording, !self.isStopping,
+                  self.runningLocales.contains(locale),
+                  (self.localeGeneration[locale] ?? 0) == expectedLocaleGen else { return }
+            self.startTaskLocked(for: locale)
         }
     }
 
@@ -461,20 +552,45 @@ final class MeetingRecorder: NSObject {
             featureBuffer.removeAll(keepingCapacity: true)
         }
 
-        // 停顿 1.5 秒：提交当前句并重启识别任务，避免超长任务与延迟累积
-        let taskAge = elapsed - taskStartElapsed
+        // 停顿 1.5 秒：只切句提交文本、更新已消费前缀，不取消也不重建识别任务，避免重启间隙丢音频。
         if !liveText.isEmpty && silenceDuration >= 1.5 {
             commitLiveLocked(at: elapsed)
-            if isRecording && !isStopping {
-                beginRecognitionLocked()
+        }
+
+        // 长任务/长文本错峰重启：单路超过 50 秒或文本超 1200 字时只重启该路；若它正在显示则先提交保住文本。
+        for locale in activeLocales where runningLocales.contains(locale) {
+            let age = elapsed - (taskStartElapsedByLocale[locale] ?? elapsed)
+            let len = taskTextLength[locale] ?? 0
+            let needsRestart = (age >= 50 && selectedLocale != locale) || age >= 65 || len > 1200
+            if needsRestart {
+                if selectedLocale == locale, !liveText.isEmpty {
+                    commitLiveLocked(at: elapsed)
+                }
+                startTaskLocked(for: locale)
             }
-        } else if taskAge >= 50 {
-            if !liveText.isEmpty {
-                commitLiveLocked(at: elapsed)
+        }
+
+        // 静默看门狗：检测到讲话但迟迟没有识别结果时自动降级在线或给出明确排查提示。
+        if rmsDb > speechThreshold && liveText.isEmpty {
+            speechWithoutResultSeconds += deltaTime
+        } else if rmsDb <= speechThreshold - 4 {
+            speechWithoutResultSeconds = max(0, speechWithoutResultSeconds - deltaTime * 0.5)
+        }
+        if speechWithoutResultSeconds >= 3.5, !didFallbackOnlineForSilence {
+            didFallbackOnlineForSilence = true
+            if preferOnDevice && !forceOnline {
+                forceOnline = true
+                emit(.notice("离线识别响应缓慢，已切换为在线语音识别"))
+                // 保留当前显示文本与说话状态，切换各活跃语言到在线任务
+                runningLocales = Set(activeLocales)
+                for locale in activeLocales {
+                    startTaskLocked(for: locale)
+                }
             }
-            if isRecording && !isStopping {
-                beginRecognitionLocked()
-            }
+        }
+        if speechWithoutResultSeconds >= 8.0, !didWarnNoResult {
+            didWarnNoResult = true
+            emit(.notice("持续检测到声音但未识别出文字：请检查「设置 → Siri 与搜索 / 键盘听写」是否开启、网络是否可用，或关闭「优先离线识别」后重试"))
         }
     }
 
@@ -482,17 +598,8 @@ final class MeetingRecorder: NSObject {
         let text = liveText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
 
-        let chosen = selectedLocale.flatMap { candidates[$0] } ?? candidates.values.first
-        let firstStart = chosen?.firstSegmentStart ?? 0
-        let lastEnd = chosen?.lastSegmentEnd ?? 0
-        var start = taskStartElapsed + firstStart
-        var end = taskStartElapsed + lastEnd
-        if !(end > start) {
-            start = taskStartElapsed
-            end = now
-        }
-        start = max(lastCommittedEnd, min(start, now))
-        end = max(start + 0.1, min(end, now))
+        let start = max(lastCommittedEnd, min(segmentStartElapsed, now))
+        let end = max(start + 0.1, now)
 
         let speakerIndex = speakerVotes
             .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
@@ -506,17 +613,22 @@ final class MeetingRecorder: NSObject {
             language: LanguageDetector.languageTag(text),
             translation: nil
         )
+        // 记录该语言已被消费的文本前缀，下一段 partial 结果会自动去掉这一段
+        if let locale = selectedLocale, let c = candidates[locale] {
+            committedPrefixes[locale] = c.text
+        }
         lastCommittedEnd = end
+        segmentStartElapsed = now
+        speechWithoutResultSeconds = 0
         emit(.utterance(utterance))
 
         liveText = ""
         liveLanguage = "zh"
-        selectedLocale = nil
-        candidates.removeAll()
         speakerVotes.removeAll()
         silenceDuration = 0
         speechDuration = 0
         featureBuffer.removeAll(keepingCapacity: true)
+        recomputeLiveSelectionLocked()
         emitLiveLocked(force: true)
     }
 

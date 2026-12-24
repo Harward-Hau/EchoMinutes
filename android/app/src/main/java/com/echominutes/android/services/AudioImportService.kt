@@ -54,9 +54,35 @@ class AudioImportService(
                 is AsrEngine.Result.Failure -> note = asr.message
             }
         } else {
-            note = "已导入音频，但未配置语音转写接口：可在「设置 → 模型服务」填写 ASR 地址后重新转写，或直接手动补录原文、基于现场笔记生成纪要。"
+            note = "已保存音频，但默认模型服务没有语音转写接口（星火对话接口不支持 /audio/transcriptions），因此尚未转成原文。" +
+                "解决办法：① 到「设置 → 模型服务 → 编辑」填写兼容 OpenAI 的 ASR 接口（如 https://api.openai.com/v1/audio/transcriptions，模型 whisper-1）；" +
+                "② 或打开该会议，在「原文」页点「手动补录原文」粘贴文字后，到「纪要」页点「重新生成纪要」。"
         }
         meeting = store.upsert(meeting)
+
+        // 转写成功后立即生成纪要（此前 Android 导入流程漏掉了这一步，导致只导入不总结）
+        if (meeting.utterances.isNotEmpty() && provider != null && provider.isUsable) {
+            try {
+                val settingsStore = (context.applicationContext as? com.echominutes.android.EchoMinutesApp)?.container?.settingsStore
+                val options = settingsStore?.current()?.options
+                    ?: com.echominutes.android.data.model.RealtimeOptions()
+                val summary = SummaryRunner.generate(meeting, provider, options) { }
+                if (summary.isNotBlank()) {
+                    meeting = meeting.copy(
+                        summary = summary,
+                        summaryUpdatedAt = java.time.Instant.now(),
+                        providerName = provider.name,
+                        modelName = provider.model
+                    )
+                    meeting = store.upsert(meeting)
+                    note = (note ?: "") + "；已生成纪要"
+                }
+            } catch (e: Exception) {
+                note = (note ?: "") + "；纪要生成失败：${e.message ?: "未知错误"}"
+            }
+        } else if (meeting.utterances.isNotEmpty()) {
+            note = (note ?: "") + "；原文已就绪，在「设置 → 模型服务」填写 API Key 后到详情页点「重新生成纪要」即可生成纪要"
+        }
         return ImportResult(meeting, destFile, note)
     }
 

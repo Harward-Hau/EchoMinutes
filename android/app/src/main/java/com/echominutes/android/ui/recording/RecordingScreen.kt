@@ -103,8 +103,8 @@ fun RecordingScreen(
                 }
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                    if (phase == RecordPhase.recording) {
-                        Button(
+                    when (phase) {
+                        RecordPhase.recording -> Button(
                             onClick = { vm.stop() },
                             colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFFDC2626)),
                             shape = RoundedCornerShape(24.dp)
@@ -113,12 +113,17 @@ fun RecordingScreen(
                             Spacer(Modifier.width(6.dp))
                             Text("停止并生成纪要", fontWeight = FontWeight.SemiBold)
                         }
-                    } else {
-                        Button(
+                        RecordPhase.stopping -> OutlinedButton(
+                            onClick = {}, enabled = false
+                        ) { Text("正在保存录音并生成纪要…", fontSize = 12.sp) }
+                        RecordPhase.idle -> Button(
                             onClick = { vm.start() },
                             colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0F766E)),
                             shape = RoundedCornerShape(24.dp)
                         ) { Text("开始录音") }
+                        RecordPhase.finished -> OutlinedButton(
+                            onClick = onClose, modifier = Modifier.height(44.dp)
+                        ) { Text("完成 · 返回列表查看纪要", fontSize = 12.sp) }
                     }
                 }
             }
@@ -136,14 +141,27 @@ fun RecordingScreen(
             vm.notice.value?.let { notice ->
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                     modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
-                    Text(notice, modifier = Modifier.padding(12.dp), fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onErrorContainer)
+                    Column(Modifier.padding(12.dp)) {
+                        Text(notice, fontSize = 12.sp, color = MaterialTheme.colorScheme.onErrorContainer)
+                        androidx.compose.material3.TextButton(onClick = { vm.notice.value = null }) {
+                            Text("知道了", fontSize = 11.sp)
+                        }
+                    }
                 }
             }
             when (selected.intValue) {
                 0 -> {
                     if (m?.utterances.isNullOrEmpty()) {
-                        Text("等待识别到发言…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column {
+                            if (live.isNotBlank()) {
+                                Text("正在识别：$live", color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
+                            } else {
+                                Text("等待识别到发言…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.height(6.dp))
+                                Text("如说话后长时间没有文字：请确认已允许麦克风与系统语音服务；部分机型系统语音服务与录音同时占用麦克风会冲突，可到「设置」关闭「端侧实时识别」，录音结束后用「导入本地录音」走云端转写。",
+                                    fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                     } else {
                         m!!.utterances.forEach { u ->
                             Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).liquidGlass(cornerRadius = 14.dp),

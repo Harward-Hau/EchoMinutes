@@ -24,6 +24,7 @@ final class MeetingDetailViewModel {
     let meetingID: UUID
 
     var isSummarizing = false
+    var isTranscribing = false
     var isGeneratingTitles = false
     var isImporting = false
     var isExporting = false
@@ -107,6 +108,64 @@ final class MeetingDetailViewModel {
             meeting.utterances[index].language = LanguageDetector.languageTag(text)
         }
         store.saveNow(id: meetingID)
+    }
+
+    var transcribeStatus: String?
+
+    /// 从已保存的录音文件重新生成原文（优先云端 ASR，未配置或失败时使用 iOS 系统本地识别），完成后自动生成纪要。
+    func transcribeAudio(replaceExisting: Bool = true) {
+        guard !isTranscribing, let current = meeting else { return }
+        guard let fileName = current.audioFileName, !fileName.isEmpty else {
+            aiError = "当前会议没有可转写的音频文件。"
+            return
+        }
+        let audioURL = store.directory(for: meetingID).appendingPathComponent(fileName)
+        guard FileManager.default.fileExists(atPath: audioURL.path) else {
+            aiError = "找不到录音文件（可能已开启无痕模式删除音频）。"
+            return
+        }
+        if !current.utterances.isEmpty, !replaceExisting {
+            return
+        }
+        aiError = nil
+        transcribeStatus = nil
+        isTranscribing = true
+        Task { [weak self] in
+            guard let self else { return }
+            var utterances: [TranscriptUtterance] = []
+            var failureNote = ""
+            if let provider = self.settings.activeProvider, provider.hasAsrConfigured {
+                if let result = try? await AsrClient.transcribe(fileURL: audioURL, provider: provider), !result.utterances.isEmpty {
+                    utterances = result.utterances
+                } else {
+                    failureNote = "云端 ASR 未返回结果，已自动改用系统本地识别。"
+                }
+            }
+            if utterances.isEmpty {
+                do {
+                    let local = try await LocalFileTranscriber.transcribe(fileURL: audioURL, mode: self.settings.options.recognitionMode)
+                    utterances = local.utterances
+                } catch {
+                    let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                    failureNote = failureNote.isEmpty ? msg : "\(failureNote)\(msg)"
+                }
+            }
+
+            self.isTranscribing = false
+            if utterances.isEmpty {
+                self.aiError = failureNote.isEmpty ? "未能识别出文字，请确认音频中有清晰人声。" : failureNote
+                return
+            }
+
+            let sorted = utterances.sorted { $0.start < $1.start }
+            let count = sorted.count
+            self.store.update(self.meetingID) { m in
+                m.utterances = sorted
+            }
+            self.store.saveNow(id: self.meetingID)
+            self.transcribeStatus = "已完成转写，共 \(count) 句原文，正在生成纪要…"
+            self.resummarize()
+        }
     }
 
     // MARK: - Template & summary

@@ -312,6 +312,14 @@ struct RecordingView: View {
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 10) {
                 Button {
+                    Task { await vm.retry() }
+                } label: {
+                    Label("重新尝试录音", systemImage: "arrow.clockwise")
+                        .frame(maxWidth: 260)
+                }
+                .buttonStyle(GlassPrimaryButtonStyle())
+
+                Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         UIApplication.shared.open(url)
                     }
@@ -319,7 +327,6 @@ struct RecordingView: View {
                     Label("打开系统设置", systemImage: "gearshape")
                         .frame(maxWidth: 260)
                 }
-                .buttonStyle(GlassPrimaryButtonStyle())
 
                 Button("返回") {
                     onDone()

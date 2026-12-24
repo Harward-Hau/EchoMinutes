@@ -85,41 +85,50 @@ class AsrEngine(private val provider: ProviderConfig) {
         }
     }
 
-    private fun parseTranscription(raw: String): Result? = runCatching {
-        val json = Json { ignoreUnknownKeys = true }
-        val root = json.parseToJsonElement(raw).jsonObject
-        val segments = root["segments"]?.jsonArray
-        val lang = root["language"]?.jsonPrimitive?.content ?: "und"
-        val utterances = mutableListOf<TranscriptUtterance>()
-        if (!segments.isNullOrEmpty()) {
-            segments.forEachIndexed { index, seg ->
-                val obj = seg.jsonObject
-                val start = obj["start"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: 0.0
-                val end = obj["end"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: start
-                val text = obj["text"]?.jsonPrimitive?.content?.trim().orEmpty()
+    private fun parseTranscription(raw: String): Result? =
+        parseVerboseJson(raw)?.let { Result.Success(it.utterances, it.language) }
+
+    data class ParsedTranscription(val utterances: List<TranscriptUtterance>, val language: String)
+
+    companion object {
+        /** 解析 OpenAI /audio/transcriptions 的 verbose_json（含 segments 时间戳），无 segments 时退化为整段文本。 */
+        fun parseVerboseJson(raw: String): ParsedTranscription? = runCatching {
+            val json = Json { ignoreUnknownKeys = true }
+            val root = json.parseToJsonElement(raw).jsonObject
+            val segments = root["segments"]?.jsonArray
+            val lang = root["language"]?.jsonPrimitive?.content ?: "und"
+            val utterances = mutableListOf<TranscriptUtterance>()
+            if (!segments.isNullOrEmpty()) {
+                segments.forEach { seg ->
+                    val obj = seg.jsonObject
+                    val start = obj["start"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: 0.0
+                    val end = obj["end"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: start
+                    val text = obj["text"]?.jsonPrimitive?.content?.trim().orEmpty()
+                    if (text.isNotEmpty()) {
+                        utterances.add(
+                            TranscriptUtterance(
+                                start = start,
+                                end = end,
+                                speakerId = "S1",
+                                text = text,
+                                language = LanguageDetector.detect(text)
+                            )
+                        )
+                    }
+                }
+            } else {
+                val text = root["text"]?.jsonPrimitive?.content?.trim().orEmpty()
                 if (text.isNotEmpty()) {
                     utterances.add(
                         TranscriptUtterance(
-                            start = start,
-                            end = end,
-                            speakerId = "S1",
-                            text = text,
-                            language = LanguageDetector.detect(text)
+                            start = 0.0, end = 0.0, speakerId = "S1",
+                            text = text, language = LanguageDetector.detect(text)
                         )
                     )
                 }
             }
-        } else {
-            // 无 segments 时退化为整段文本
-            val text = root["text"]?.jsonPrimitive?.content?.trim().orEmpty()
-            if (text.isNotEmpty()) {
-                utterances.add(TranscriptUtterance(start = 0.0, end = 0.0, speakerId = "S1", text = text, language = LanguageDetector.detect(text)))
-            }
-        }
-        Result.Success(utterances, lang)
-    }.getOrNull()
-
-    companion object {
+            ParsedTranscription(utterances, lang)
+        }.getOrNull()
         fun guessAudioMime(fileName: String): String = when (fileName.substringAfterLast('.', "").lowercase()) {
             "m4a", "mp4", "aac" -> "audio/mp4"
             "mp3" -> "audio/mpeg"

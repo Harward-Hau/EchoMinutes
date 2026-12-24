@@ -25,6 +25,7 @@
 		AD3D7B7CB42DB724843F2D2A /* ExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10E74B24CFCA82054EF7562 /* ExportService.swift */; };
 		CF53D0BD7322AD6C056C382E /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7A4B59FF8DB84EEAFA764D7 /* KeychainStore.swift */; };
 		4975D0DCE4762930EDA759B0 /* LiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2542D6C90AA6A650130B4F28 /* LiveActivityController.swift */; };
+		10B0FC3935870448B4829700 /* LocalFileTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70AEC4C98AF46E80993B76FF /* LocalFileTranscriber.swift */; };
 		F3EA24EE7EEE0ADC0D1F4E5B /* MeetingRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28D76B9B3500ED0A93268E93 /* MeetingRecorder.swift */; };
 		2046228B5C7D7B3A7D0CA456 /* MeetingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BD154ACC59B68D0971AB262 /* MeetingStore.swift */; };
 		50DBEF77C7A68FB003D6637C /* PDFReportRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1943233C88F360F3CC0276FE /* PDFReportRenderer.swift */; };
@@ -57,6 +58,7 @@
 		8DA9137198158A65EB935E20 /* RecordingActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6107D0B7B2B109DC7880F8E9 /* RecordingActivityAttributes.swift */; };
 		B69346A1558A3F7C1DDA2C89 /* CoreLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23A4B8A0EE3E65730C93ABA /* CoreLogicTests.swift */; };
 		4AD9BCE387D9E496B9D5E290 /* DocumentExportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D40E86F399E91B0F24E298BE /* DocumentExportTests.swift */; };
+		683E6BFEC7D33DA98DA2D7B6 /* LocalTranscriberTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E837095E6D687EF3240D5F5E /* LocalTranscriberTests.swift */; };
 		F121AF81564D35472DA09170 /* MarkdownAndDiarizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7F412FD3368AA2981F4C9A9 /* MarkdownAndDiarizerTests.swift */; };
 		BF911F5D6745E1075A14481D /* TestFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFE7F70B11F2E408FBB7CBCE /* TestFixtures.swift */; };
 		E28295824EA2F014D6E3991D /* EchoMinutesWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1B442E42980596EBCD246D51 /* EchoMinutesWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -106,6 +108,7 @@
 		A10E74B24CFCA82054EF7562 /* ExportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportService.swift; sourceTree = "<group>"; };
 		A7A4B59FF8DB84EEAFA764D7 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		2542D6C90AA6A650130B4F28 /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityController.swift; sourceTree = "<group>"; };
+		70AEC4C98AF46E80993B76FF /* LocalFileTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalFileTranscriber.swift; sourceTree = "<group>"; };
 		28D76B9B3500ED0A93268E93 /* MeetingRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingRecorder.swift; sourceTree = "<group>"; };
 		5BD154ACC59B68D0971AB262 /* MeetingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingStore.swift; sourceTree = "<group>"; };
 		1943233C88F360F3CC0276FE /* PDFReportRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFReportRenderer.swift; sourceTree = "<group>"; };
@@ -134,6 +137,7 @@
 		6107D0B7B2B109DC7880F8E9 /* RecordingActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingActivityAttributes.swift; sourceTree = "<group>"; };
 		F23A4B8A0EE3E65730C93ABA /* CoreLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreLogicTests.swift; sourceTree = "<group>"; };
 		D40E86F399E91B0F24E298BE /* DocumentExportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentExportTests.swift; sourceTree = "<group>"; };
+		E837095E6D687EF3240D5F5E /* LocalTranscriberTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalTranscriberTests.swift; sourceTree = "<group>"; };
 		E7F412FD3368AA2981F4C9A9 /* MarkdownAndDiarizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownAndDiarizerTests.swift; sourceTree = "<group>"; };
 		FFE7F70B11F2E408FBB7CBCE /* TestFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestFixtures.swift; sourceTree = "<group>"; };
 		D2064E7D6E3FFAD75F2610CB /* EchoMinutesWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoMinutesWidgetsBundle.swift; sourceTree = "<group>"; };
@@ -213,6 +217,7 @@
 				A10E74B24CFCA82054EF7562,
 				A7A4B59FF8DB84EEAFA764D7,
 				2542D6C90AA6A650130B4F28,
+				70AEC4C98AF46E80993B76FF,
 				28D76B9B3500ED0A93268E93,
 				5BD154ACC59B68D0971AB262,
 				1943233C88F360F3CC0276FE,
@@ -307,6 +312,7 @@
 			children = (
 				F23A4B8A0EE3E65730C93ABA,
 				D40E86F399E91B0F24E298BE,
+				E837095E6D687EF3240D5F5E,
 				E7F412FD3368AA2981F4C9A9,
 				FFE7F70B11F2E408FBB7CBCE,
 			);
@@ -496,6 +502,7 @@
 				AD3D7B7CB42DB724843F2D2A,
 				CF53D0BD7322AD6C056C382E,
 				4975D0DCE4762930EDA759B0,
+				10B0FC3935870448B4829700,
 				F3EA24EE7EEE0ADC0D1F4E5B,
 				2046228B5C7D7B3A7D0CA456,
 				50DBEF77C7A68FB003D6637C,
@@ -541,6 +548,7 @@
 			files = (
 				B69346A1558A3F7C1DDA2C89,
 				4AD9BCE387D9E496B9D5E290,
+				683E6BFEC7D33DA98DA2D7B6,
 				F121AF81564D35472DA09170,
 				BF911F5D6745E1075A14481D,
 			);

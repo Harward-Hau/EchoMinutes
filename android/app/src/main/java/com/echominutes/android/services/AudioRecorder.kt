@@ -36,6 +36,7 @@ class AudioRecorder(private val scope: CoroutineScope) {
     private var muxer: MediaMuxer? = null
     private var trackIndex = -1
     private var job: Job? = null
+    @Volatile private var stopRequested = false
     private var startTimeNanos = 0L
     private var ptsUs = 0L
     private var sampleCount = 0L
@@ -51,12 +52,24 @@ class AudioRecorder(private val scope: CoroutineScope) {
         val sampleRate = 16000
         val minBuf = AudioRecord.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val bufferSize = maxOf(minBuf, sampleRate * 2)
-        val record = AudioRecord(
-            MediaRecorder.AudioSource.MIC, sampleRate,
-            AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize
-        )
+        val record = try {
+            AudioRecord(
+                MediaRecorder.AudioSource.MIC, sampleRate,
+                AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize
+            )
+        } catch (e: SecurityException) {
+            onEvent(Event.Notice("麦克风权限被系统拒绝，请允许「录音」权限后重试。"))
+            onEvent(Event.Stopped(0.0))
+            return
+        } catch (e: Exception) {
+            onEvent(Event.Notice("麦克风初始化异常：${e.message ?: "未知错误"}"))
+            onEvent(Event.Stopped(0.0))
+            return
+        }
         if (record.state != AudioRecord.STATE_INITIALIZED) {
-            onEvent(Event.Notice("麦克风初始化失败，请检查录音权限。"))
+            try { record.release() } catch (_: Exception) {}
+            onEvent(Event.Notice("麦克风初始化失败，可能被其他应用占用。请关闭其他录音/语音应用后重试。"))
+            onEvent(Event.Stopped(0.0))
             return
         }
         audioRecord = record
@@ -80,94 +93,177 @@ class AudioRecorder(private val scope: CoroutineScope) {
         sampleCount = 0L
         diarizer.reset()
 
+        stopRequested = false
         job = scope.launch(Dispatchers.IO) {
-            val pcm = ShortArray(bufferSize / 2)
-            val floatBuf = FloatArray(pcm.size)
-            val byteBuf = ByteArray(pcm.size * 2)
-            while (isActive) {
-                val read = record.read(pcm, 0, pcm.size)
-                if (read <= 0) break
+            val chunkSamples = sampleRate / 10 // 每次读取 100ms，保证电平与停顿检测实时
+            val pcm = ShortArray(chunkSamples)
+            val floatBuf = FloatArray(chunkSamples)
+            val byteBuf = ByteArray(chunkSamples * 2)
+            var noiseFloorDb = -50.0
+            var segmentSpeechSec = 0.0
+            var segmentSilenceSec = 0.0
+            var segmentActive = false
+            val speakerVotes = HashMap<Int, Int>()
+            var lastFeature: DoubleArray = DoubleArray(15)
+            val startedAt = startTimeNanos
+
+            while (isActive && !stopRequested) {
+                val read = try { record.read(pcm, 0, chunkSamples) } catch (_: Exception) { -1 }
+                if (read <= 0) {
+                    if (stopRequested || !isActive) break
+                    continue
+                }
                 for (i in 0 until read) {
-                    floatBuf[i] = pcm[i] / 32768f
+                    val v = pcm[i] / 32768f
+                    floatBuf[i] = v
                     byteBuf[i * 2] = (pcm[i].toInt() and 0xff).toByte()
                     byteBuf[i * 2 + 1] = (pcm[i].toInt() ushr 8 and 0xff).toByte()
                 }
                 sampleCount += read
-                ptsUs = (sampleCount * 1_000_000L) / sampleRate
+                val elapsedSec = (System.nanoTime() - startedAt) / 1e9
 
-                // 电平 + 声学特征
                 var sum = 0f
                 for (i in 0 until read) sum += floatBuf[i] * floatBuf[i]
                 val rms = sqrt(sum / read)
                 val db = if (rms > 1e-6) 20 * log10(rms.toDouble()) else -120.0
-                val level = ((db + 60.0) / 60.0).coerceIn(0.0, 1.0).toFloat()
+                val level = ((db + 55.0) / 55.0).coerceIn(0.0, 1.0).toFloat()
                 launch(Dispatchers.Main) { onEvent(Event.Level(level)) }
 
-                val feature = AcousticFeatureExtractor.extract(floatBuf.copyOfRange(0, read), sampleRate.toDouble())
-                if (feature != null) {
-                    val speaker = diarizer.assign(feature)
-                    // 停顿切句：VAD 检测静音段，回调给上层分发识别文本
-                    if (level < 0.08f && read > 2400) {
-                        val elapsed = (System.nanoTime() - startTimeNanos) / 1e9
-                        launch(Dispatchers.Main) {
-                            onEvent(Event.Pause(maxOf(0.0, elapsed), "S$speaker", feature))
-                        }
+                // 自适应噪声底 + 静音累计 VAD（静音满 1.2s 才切句，且每段发言只触发一次）
+                val threshold = maxOf(-45.0, noiseFloorDb + 8.0)
+                val isLoud = db > threshold
+                if (isLoud) {
+                    segmentSilenceSec = 0.0
+                    segmentSpeechSec += read.toDouble() / sampleRate
+                    segmentActive = true
+                    val f = AcousticFeatureExtractor.extract(floatBuf.copyOfRange(0, read), sampleRate.toDouble())
+                    if (f != null) {
+                        lastFeature = f
+                        val sp = diarizer.assign(f)
+                        speakerVotes[sp] = (speakerVotes[sp] ?: 0) + 1
+                    }
+                } else {
+                    noiseFloorDb = maxOf(-65.0, minOf(-35.0, noiseFloorDb * 0.97 + db * 0.03))
+                    if (segmentActive) segmentSilenceSec += read.toDouble() / sampleRate
+                }
+
+                if (segmentActive && segmentSilenceSec >= 1.2) {
+                    val spIdx = speakerVotes.entries.maxByOrNull { it.value }?.key ?: 0
+                    speakerVotes.clear()
+                    segmentSpeechSec = 0.0
+                    segmentSilenceSec = 0.0
+                    segmentActive = false
+                    val spId = if (spIdx >= 1) "S$spIdx" else "S1"
+                    launch(Dispatchers.Main) {
+                        onEvent(Event.Pause(maxOf(0.0, elapsedSec), spId, lastFeature))
                     }
                 }
-                encodeAac(byteBuf, read * 2)
+
+                encodeAac(byteBuf, read * 2, ptsUs)
+                ptsUs += (read * 1_000_000L) / sampleRate
             }
-            val duration = (System.nanoTime() - startTimeNanos) / 1e9
-            launch(Dispatchers.Main) { onEvent(Event.Stopped(duration)) }
+
+            // 正常收尾：发送 END_OF_STREAM 并尽量排空编码器剩余帧，保证 m4a 文件完整可读
+            val duration = (System.nanoTime() - startedAt) / 1e9
+            finishEncoder(outputFile)
+            try { record.stop() } catch (_: Exception) {}
+            try { record.release() } catch (_: Exception) {}
+            audioRecord = null
+            // 使用独立 scope 派发停止事件，避免协程取消导致事件丢失、界面卡在「正在保存…」
+            scope.launch(Dispatchers.Main) { onEvent(Event.Stopped(duration)) }
         }
     }
 
-    private fun encodeAac(bytes: ByteArray, length: Int) {
+    private fun finishEncoder(@Suppress("UNUSED_PARAMETER") file: File) {
+        try {
+            codec?.let { enc ->
+                val idx = enc.dequeueInputBuffer(200_000)
+                if (idx >= 0) {
+                    enc.queueInputBuffer(idx, 0, 0, ptsUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                }
+            }
+        } catch (_: Exception) { /* ignore */ }
+        try {
+            codec?.let { drainEncoder(it, timeoutUs = 100_000) }
+        } catch (_: Exception) { /* ignore */ }
+        try {
+            if (muxerStarted && trackIndex >= 0) muxer?.stop()
+        } catch (_: Exception) { /* ignore */ }
+        try { muxer?.release() } catch (_: Exception) {}
+        try { codec?.stop() } catch (_: Exception) {}
+        try { codec?.release() } catch (_: Exception) {}
+        codec = null
+        muxer = null
+        trackIndex = -1
+        muxerStarted = false
+    }
+
+    @Volatile private var muxerStarted = false
+
+    private fun encodeAac(bytes: ByteArray, length: Int, presentationTimeUs: Long) {
         val encoder = codec ?: return
         try {
-            val inputIndex = encoder.dequeueInputBuffer(0)
+            val inputIndex = encoder.dequeueInputBuffer(5_000)
             if (inputIndex >= 0) {
                 encoder.getInputBuffer(inputIndex)?.let { buf ->
                     buf.clear()
                     buf.put(bytes, 0, length)
-                    encoder.queueInputBuffer(inputIndex, 0, length, ptsUs, 0)
+                    encoder.queueInputBuffer(inputIndex, 0, length, presentationTimeUs, 0)
                 }
             }
-            val info = MediaCodec.BufferInfo()
-            var outIndex = encoder.dequeueOutputBuffer(info, 0)
-            while (outIndex >= 0) {
-                if ((info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
-                    encoder.releaseOutputBuffer(outIndex, false)
-                    outIndex = encoder.dequeueOutputBuffer(info, 0)
-                    continue
-                }
-                if (info.size > 0 && trackIndex >= 0) {
-                    encoder.getOutputBuffer(outIndex)?.let { buf ->
-                        buf.position(info.offset)
-                        buf.limit(info.offset + info.size)
-                        muxer?.writeSampleData(trackIndex, buf, info)
-                    }
-                }
-                encoder.releaseOutputBuffer(outIndex, false)
-                outIndex = encoder.dequeueOutputBuffer(info, 0)
-            }
-            if (outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                trackIndex = muxer?.addTrack(encoder.outputFormat) ?: -1
-                muxer?.start()
-            }
+            drainEncoder(encoder, timeoutUs = 0)
         } catch (_: Exception) { /* 编码异常不中断录音 */ }
     }
 
+    private fun drainEncoder(encoder: MediaCodec, timeoutUs: Long) {
+        val info = MediaCodec.BufferInfo()
+        var outIndex = encoder.dequeueOutputBuffer(info, timeoutUs)
+        while (outIndex != MediaCodec.INFO_TRY_AGAIN_LATER && outIndex != -1) {
+            if (outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                if (!muxerStarted) {
+                    trackIndex = muxer?.addTrack(encoder.outputFormat) ?: -1
+                    muxer?.start()
+                    muxerStarted = true
+                }
+                outIndex = encoder.dequeueOutputBuffer(info, 0)
+                continue
+            }
+            if (outIndex < 0) break
+            if ((info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
+                info.size = 0
+            }
+            if (info.size > 0 && trackIndex >= 0 && muxerStarted) {
+                encoder.getOutputBuffer(outIndex)?.let { buf ->
+                    buf.position(info.offset)
+                    buf.limit(info.offset + info.size)
+                    muxer?.writeSampleData(trackIndex, buf, info)
+                }
+            }
+            val eos = (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0
+            encoder.releaseOutputBuffer(outIndex, false)
+            if (eos) break
+            outIndex = encoder.dequeueOutputBuffer(info, 0)
+        }
+    }
+
     fun stop() {
+        if (job == null) {
+            cleanupImmediate()
+            return
+        }
+        stopRequested = true
+        job = null
+    }
+
+    /** 强制释放资源（仅用于异常兜底；正常停止由工作协程收尾保证 m4a 完整）。 */
+    fun cleanupImmediate() {
+        stopRequested = true
         job?.cancel()
         job = null
-        try {
-            codec?.stop(); codec?.release()
-            if (trackIndex >= 0) muxer?.stop()
-            muxer?.release()
-        } catch (_: Exception) { /* ignore */ }
-        try {
-            audioRecord?.stop(); audioRecord?.release()
-        } catch (_: Exception) { /* ignore */ }
-        codec = null; muxer = null; audioRecord = null; trackIndex = -1
+        try { audioRecord?.stop(); audioRecord?.release() } catch (_: Exception) {}
+        try { if (muxerStarted) muxer?.stop() } catch (_: Exception) {}
+        try { muxer?.release() } catch (_: Exception) {}
+        try { codec?.stop(); codec?.release() } catch (_: Exception) {}
+        audioRecord = null; muxer = null; codec = null; trackIndex = -1; muxerStarted = false
     }
 }

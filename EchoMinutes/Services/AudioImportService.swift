@@ -196,17 +196,30 @@ enum AudioImportService {
         var noteParts: [String] = []
         let provider = settings.activeProvider
 
-        // 云端 ASR 转写
+        // 语音转写：显式配置了云端 ASR 时优先使用；未配置或云端失败时，自动回退到 iOS 系统本地文件识别。
         if let provider, provider.hasAsrConfigured {
             do {
                 let result = try await AsrClient.transcribe(fileURL: dest, provider: provider)
                 updated.utterances = result.utterances
                 noteParts.append("已转写 \(result.utterances.count) 句（语言：\(result.language)）")
             } catch {
-                noteParts.append("转写未完成：\(error.localizedDescription)")
+                noteParts.append("云端转写未完成（\(error.localizedDescription)），已尝试系统本地识别")
+                do {
+                    let local = try await LocalFileTranscriber.transcribe(fileURL: dest, mode: settings.options.recognitionMode)
+                    updated.utterances = local.utterances
+                    noteParts.append("系统本地识别已转写 \(local.utterances.count) 句")
+                } catch {
+                    noteParts.append("本地识别也未完成：\(error.localizedDescription)")
+                }
             }
         } else {
-            noteParts.append("已保存音频；未配置 ASR 接口，可在设置中填写后重新导入，或在详情页手动补录原文 / 基于现场笔记生成纪要。")
+            do {
+                let local = try await LocalFileTranscriber.transcribe(fileURL: dest, mode: settings.options.recognitionMode)
+                updated.utterances = local.utterances
+                noteParts.append("已通过系统本地语音识别转写 \(local.utterances.count) 句（无需云端 ASR 接口）")
+            } catch {
+                noteParts.append("自动转写未完成：\(error.localizedDescription)。已保存音频，可在详情页点「转写为原文」重试或手动补录。")
+            }
         }
 
         // 套用模板生成纪要
@@ -218,6 +231,14 @@ enum AudioImportService {
                 noteParts.append("已生成纪要")
             } catch {
                 noteParts.append("纪要生成失败：\(error.localizedDescription)")
+            }
+        }
+
+        if updated.summary.isEmpty && !updated.utterances.isEmpty {
+            if let provider, settings.isProviderUsable(provider) {
+                // 已尝试生成但失败，noteParts 已包含原因
+            } else {
+                noteParts.append("已得到原文；在「设置 → 模型服务」填写 API Key 后，点详情页的「生成纪要」即可出纪要")
             }
         }
 

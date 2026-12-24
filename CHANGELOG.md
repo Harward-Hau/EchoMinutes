@@ -6,6 +6,26 @@
 
 ## [Unreleased]
 
+### 修复 Fixed
+
+- **导入本地录音后无法转原文 / 无法生成纪要（iOS / Android）**：
+  - iOS 新增 `LocalFileTranscriber`：使用 Apple 系统自带 `SFSpeechURLRecognitionRequest` 本地文件识别（先把音频统一转成 16kHz 单声道 wav 并每 40 秒切片，再按停顿与长度聚合为带时间戳的逐句原文），**不需要填写任何云端 ASR 接口**；`AudioImportService` 改为「已配置云端 ASR 优先，未配置或失败自动回退系统本地识别」；转写成功后自动套模板生成纪要。
+  - iOS 详情页（纪要页与原文页）新增「转写音频为原文 / 重新识别音频」按钮（带进度与结果提示，已有原文时需确认后替换），转写完成自动刷新纪要；失败页增加「重新尝试录音」。
+  - Android 修复导入流程**漏掉调用生成纪要**的问题：`AudioImportService.importAudio` 转写成功后立即调用 `SummaryRunner.generate` 生成纪要并落盘；导入完成后自动跳转会议详情页（此前停留在首页只弹提示）；未配置 ASR 时给出明确可操作的中文指引（说明星火对话接口不支持 `/audio/transcriptions`，如何填 OpenAI 兼容 ASR 地址或手动补录）。
+  - Android 详情页新增「从录音自动转写原文 / 重新转写音频」按钮与转写状态；`AsrEngine.parseVerboseJson` 抽为可测试纯函数。
+- **Android 实时原文不显示**：录音页「实时原文」空态改为实时展示正在识别的文字（`live`），并补充识别无结果时的排查指引；`commitPartial` 改用 `flush` 落盘避免原文丢失。
+- **自动化测试与云编译门禁**：新增 iOS `LocalTranscriberTests`（切句、间隔、长度、中英拼接）与 Android `CoreLogicTest`（verbose_json 解析、Markdown、时间格式、端点解析、标题回退）；`build-unsigned-ipa.yml` 与 `build-android-apk.yml` 改为**先跑单元测试、通过后才构建并发布安装包**。
+- **iOS 实时转写「识别不到讲话 / 频繁清空重来」**：原先任意一路（中文或英文）返回 `isFinal` 或停顿 1.5 秒就会全量取消并重建两路识别任务，清空正在显示的 `liveText` 并丢失重启间隙的音频。现改为：
+  - 每一路识别独立版本号，单路 `isFinal` / 出错 / 超时只重启该一路，其他语言识别不中断；
+  - 停顿切句只提交文本并记录已消费前缀（`committedPrefixes`），不重建识别连接，零音频丢失；
+  - 某一路连续报错 ≥3 次（如英文在线识别网络不通）自动隔离该路，保留可用语言继续转写并给出提示；
+  - 新增静默看门狗：检测到持续讲话但 3.5 秒无任何识别结果时自动从离线切到在线识别，持续无结果时给出具体排查提示；
+  - 音频会话改为 `.record` + `.default` 并去掉 `.allowBluetooth`，避免连接蓝牙耳机时切到拾音较差的耳机麦。
+- **iOS 录音失败无法重试**：录音失败页新增「重新尝试录音」按钮，`RecordingViewModel.retry()` 清理状态后重新请求权限与启动。
+- **Android 点停止后卡在「正在保存…」且音频不完整**：原 `AudioRecorder.stop()` 直接取消协程导致 `Stopped` 事件无法派发、AAC 未写结束标记与剩余帧丢失。现改为请求停止标志位，工作协程完成 `BUFFER_FLAG_END_OF_STREAM` 排空与 `MediaMuxer` 封装后，用独立作用域派发 `Stopped`，正常进入 `finished` 状态并完整落盘 m4a。
+- **Android 实时识别频繁中断、无结果**：补 `AndroidManifest.xml` 的 `RecognitionService` `<queries>` 声明（Android 11+ 包可见性）；`SpeechRecognizerTranscriber` 修正错误码语义（区分 NO_MATCH / SPEECH_TIMEOUT / BUSY / AUDIO / CLIENT / NETWORK），统一先 `cancel()` 再退避重启，避免立即并发重启造成 `BUSY` 死循环；多次 `ERROR_AUDIO` 冲突后给出明确说明而非无限重试。
+- **Android 录音电平卡顿、停顿切句失效与初始化崩溃风险**：`AudioRecord` 改为固定每次读取 100ms 样本块，电平实时刷新；VAD 改为静音累计 ≥1.2 秒且每段发言只切一次句，说话人取该段发言投票多数而非静音段；启动前检查 `RECORD_AUDIO` 运行时权限并捕获 `SecurityException`，`AudioRecord` 初始化失败自动回调 `Stopped` 避免卡死在录音态；录音页区分录音中 / 保存中 / 空闲 / 已完成按钮状态，错误提示卡支持手动关闭，防止重复点击并发启动。
+
 ### 新增 Added
 
 - **Windows 原生桌面端（`desktop-windows/`）**：C# / .NET 8 WPF 真原生实现（非网页套壳），单文件自包含 `win-x64` exe、无需预装 .NET；Mica/Acrylic 原生系统玻璃 + `LiquidGlassCard` 液态玻璃样式；支持导入本地录音、云端 ASR、纪要/原文/笔记/问答、8 类模板、PDF/Markdown/RTF 导出、DPAPI 加密保存 API Key 与可插拔同步框架；`build-windows-exe.yml` 云端构建并发布 exe 到 Release `v1.0.0-win`。
