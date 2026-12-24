@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: android-debug-apk
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -43,7 +47,7 @@ jobs:
           if-no-files-found: error
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/EchoMinutes-Android.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/EchoMinutes-Android.apk
 
       - name: Publish to Release (v1.0.0-android)
         uses: softprops/action-gh-release@v2
@@ -53,7 +57,7 @@ jobs:
           body: |
             Kotlin + Jetpack Compose / Material 3 原生 Debug APK，最低 Android 8.0（API 26）。
             下载 `EchoMinutes-Android.apk` 安装（需允许安装未知来源应用）。
-          files: android/app/build/outputs/apk/debug/EchoMinutes-Android.apk
+          files: ${{ github.workspace }}/android/app/build/outputs/apk/debug/EchoMinutes-Android.apk
           fail_on_unmatched_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
