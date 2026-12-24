@@ -79,6 +79,7 @@ final class CoreLogicTests: XCTestCase {
         XCTAssertEqual(ModelOutputSanitizer.cleanTitle("**纪要标题：项目周会。**"), "项目周会")
     }
 
+    @MainActor
     func testTitleSuggesterParsing() {
         let suggestion = TitleSuggester.parse("纪要标题：项目周会\n原文标题：项目周会讨论")
         XCTAssertEqual(suggestion.minutesTitle, "项目周会")

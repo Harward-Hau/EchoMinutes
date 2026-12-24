@@ -51,6 +51,6 @@ final class LocalTranscriberTests: XCTestCase {
         ]
         let utterances = LocalFileTranscriber.buildUtterances(from: segments)
         XCTAssertEqual(utterances.count, 3)
-        XCTAssertTrue(zip(utterances, utterances.dropFirst()).allSatisfy { $0.start < $1.start })
+        XCTAssertTrue(zip(utterances, utterances.dropFirst()).allSatisfy { pair in pair.0.start < pair.1.start })
     }
 }

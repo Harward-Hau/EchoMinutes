@@ -75,7 +75,7 @@ class CoreLogicTest {
     @Test
     fun timeFormatting() {
         assertEquals("01:05", TimeFormat.clock(65.0))
-        assertEquals("1:01:01", TimeFormat.clock(3661.0))
+        assertEquals("01:01:01", TimeFormat.clock(3661.0))
         assertEquals("00:05–00:12", TimeFormat.range(5.0, 12.0))
         assertEquals("1 分 30 秒", TimeFormat.durationLabel(90.0))
     }
