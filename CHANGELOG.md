@@ -6,11 +6,19 @@
 
 ## [Unreleased]
 
+### 新增 Added
+
+- **导入本地录音生成纪要（iOS / Android / 桌面三端）**：选择已有录音文件（m4a / mp3 / wav / aac / flac / ogg 等），调用云端 ASR（兼容 OpenAI `/audio/transcriptions`，`verbose_json` 带时间戳分段）转写，再套用模板生成纪要，可直接进入详情页编辑与导出；未配置 ASR 时保留音频并支持手动补录原文 / 基于现场笔记总结。模型服务配置新增 ASR 接口与模型名，API Key 仍只存本机安全存储。
+- **Android 端（`android/`）**：Kotlin 2.0 + Jetpack Compose + Material 3 原生实现，覆盖录音与实时识别、前台服务常驻通知（安卓版灵动岛）、导入本地录音、纪要/原文/笔记/问答、8 类模板、发言人重命名、附件、PDF/Markdown/RTF 导出、模型服务设置与可插拔同步框架；`build-android-apk.yml` 云端构建 Debug APK。
+- **桌面 Web 控制台（`desktop/`）**：MDUI 2 离线资源 + IndexedDB，支持导入本地录音、会议搜索/筛选/收藏、纪要/原文/笔记/问答、模板、Markdown/RTF/PDF/会议包导入导出、模型服务与同步设置；双击 `index.html` 即可离线运行。
+- **三端统一苹果简洁通透风 + 液态玻璃**：iOS `LiquidGlassModifier`、Android `Modifier.liquidGlass()` + `AuroraAmbient`、桌面 `.glass`（`backdrop-filter`）与底层极光，统一镜面高光、折射描边与柔和阴影；不依赖 iOS 26 私有 API，兼容 iOS 17.6。
+- **可插拔账号同步客户端框架**：三端按 `docs/SYNC_API.md` 实现增量拉取、LWW 冲突合并、原文并集与冲突副本占位；后端暂缓，配置服务地址与令牌后即可启用。
+
 ### 计划中
 
 - 在 macOS / Xcode 上完成真机编译与回归测试，补充 UI 测试与长时间录音稳定性测试
-- 同账号云同步服务端与安卓端、电脑端客户端（见 `docs/SYNC_API.md`）
-- 更多纪要模板、导出 `.docx`、可选服务端 ASR / 声纹分离模型
+- 同账号云同步服务端上线（客户端框架已就位，见 `docs/SYNC_API.md`）
+- 更多纪要模板、导出 `.docx`、可选服务端声纹分离模型
 - 实时活动快捷操作（暂停 / 标记）、Apple Watch 与桌面小组件
 
 ## [1.0.0] - 2026-12-24

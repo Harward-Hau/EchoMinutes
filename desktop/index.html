@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no">
+  <meta name="renderer" content="webkit">
+  <link rel="stylesheet" href="mdui/mdui.css">
+  <link rel="stylesheet" href="mdui/material-icons.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="mdui/mdui.global.js"></script>
+  <title>回声纪要 · 桌面控制台</title>
+</head>
+<body>
+  <mdui-layout class="app-layout">
+    <!-- 左侧导航 -->
+    <mdui-navigation-drawer id="drawer" modal="false" contained>
+      <div class="brand">
+        <div class="brand-icon"><mdui-icon name="graphic_eq"></mdui-icon></div>
+        <div>
+          <div class="brand-title">回声纪要</div>
+          <div class="brand-sub">桌面控制台</div>
+        </div>
+      </div>
+      <mdui-list>
+        <mdui-list-item active value="home" icon="home" onclick="App.navigate('home')">首页</mdui-list-item>
+        <mdui-list-item value="cloud" icon="cloud_queue" onclick="App.navigate('cloud')">云空间</mdui-list-item>
+        <mdui-list-item value="import" icon="upload_file" onclick="App.navigate('import')">导入录音</mdui-list-item>
+        <mdui-list-item value="settings" icon="settings" onclick="App.navigate('settings')">设置</mdui-list-item>
+      </mdui-list>
+      <div class="drawer-footer">
+        <mdui-button variant="text" onclick="App.syncNow()">
+          <mdui-icon slot="icon" name="sync"></mdui-icon>同步
+        </mdui-button>
+        <div class="sync-status" id="syncStatus">本机离线模式</div>
+      </div>
+    </mdui-navigation-drawer>
+
+    <!-- 主内容 -->
+    <mdui-layout-main>
+      <mdui-top-app-bar variant="small" class="top-bar">
+        <mdui-button-icon icon="menu" onclick="document.getElementById('drawer').open = !document.getElementById('drawer').open"></mdui-button-icon>
+        <mdui-top-app-bar-title id="pageTitle">首页</mdui-top-app-bar-title>
+        <div style="flex-grow:1"></div>
+        <mdui-button variant="tonal" onclick="App.navigate('import')">
+          <mdui-icon slot="icon" name="upload_file"></mdui-icon>导入本地录音
+        </mdui-button>
+      </mdui-top-app-bar>
+
+      <div class="page-container">
+        <section id="view-home" class="view"></section>
+        <section id="view-cloud" class="view" hidden></section>
+        <section id="view-import" class="view" hidden></section>
+        <section id="view-settings" class="view" hidden></section>
+        <section id="view-detail" class="view" hidden></section>
+      </div>
+    </mdui-layout-main>
+  </mdui-layout>
+
+  <mdui-snackbar id="snackbar"></mdui-snackbar>
+  <mdui-dialog id="confirmDialog" headline="确认操作">
+    <span id="confirmText"></span>
+    <mdui-button slot="action" variant="text" onclick="document.getElementById('confirmDialog').open=false">取消</mdui-button>
+    <mdui-button slot="action" onclick="App.confirmAction && App.confirmAction()">确定</mdui-button>
+  </mdui-dialog>
+
+  <script src="js/store.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

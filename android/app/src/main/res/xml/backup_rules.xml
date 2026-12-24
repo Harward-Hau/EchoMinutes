@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- 不备份 API Key（保存在 Keystore，本就不随备份导出） -->
+    <exclude domain="sharedpref" path="secret_store.xml" />
+</full-backup-content>

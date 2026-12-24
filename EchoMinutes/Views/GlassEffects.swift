@@ -1,5 +1,94 @@
 import SwiftUI
 
+// MARK: - 液态玻璃 Liquid Glass（iOS 17 兼容的折射 / 高光 / 镜面边缘实现）
+
+/// 液态玻璃修饰器：在 `.ultraThinMaterial` 之上叠加镜面高光、折射内边缘与柔和光晕，
+/// 模拟 iOS 26 Liquid Glass 的通透质感，同时兼容 iOS 17.6（不依赖系统私有 API）。
+struct LiquidGlassModifier: ViewModifier {
+    var cornerRadius: CGFloat = 22
+    var tint: Color = .white
+    var tintOpacity: Double = 0.16
+    var specular: Double = 0.55
+    var shadowOpacity: Double = 0.10
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                ZStack {
+                    // 折射主体：超薄材质
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                    // 液态色散：柔和的冷暖双色渐层
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    tint.opacity(tintOpacity),
+                                    Color(red: 0.35, green: 0.45, blue: 0.98).opacity(tintOpacity * 0.35),
+                                    Color.white.opacity(0.04)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    // 镜面高光：顶部弧形反光带
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(specular * 0.55),
+                                    Color.white.opacity(specular * 0.12),
+                                    .clear
+                                ],
+                                startPoint: .top,
+                                endPoint: .center
+                            )
+                        )
+                        .blendMode(.plusLighter)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay {
+                // 双层边缘：外侧高光折射 + 内侧细微描边
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.78),
+                                Color.white.opacity(0.14),
+                                Color.white.opacity(0.36)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1.1
+                    )
+                RoundedRectangle(cornerRadius: cornerRadius - 1.5, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.6)
+            }
+            .shadow(color: Color.black.opacity(shadowOpacity), radius: 20, x: 0, y: 8)
+            .shadow(color: Color(red: 0.20, green: 0.45, blue: 0.85).opacity(shadowOpacity * 0.35), radius: 8, x: 0, y: 2)
+    }
+}
+
+extension View {
+    func liquidGlass(
+        cornerRadius: CGFloat = 22,
+        tint: Color = .white,
+        tintOpacity: Double = 0.16,
+        specular: Double = 0.55,
+        shadowOpacity: Double = 0.10
+    ) -> some View {
+        modifier(LiquidGlassModifier(
+            cornerRadius: cornerRadius,
+            tint: tint,
+            tintOpacity: tintOpacity,
+            specular: specular,
+            shadowOpacity: shadowOpacity
+        ))
+    }
+}
+
 // MARK: - 动态玻璃与光效（iOS 17 兼容，不依赖 iOS 26 Liquid Glass）
 
 struct AuroraBackdrop: View {
@@ -48,33 +137,7 @@ struct GlassCardModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background {
-                ZStack {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(.ultraThinMaterial)
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.22), Color.white.opacity(0.04)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.62), Color.white.opacity(0.08)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.9
-                    )
-            )
-            .shadow(color: Color.black.opacity(0.12), radius: 18, x: 0, y: 9)
+            .liquidGlass(cornerRadius: cornerRadius, tintOpacity: 0.20, specular: 0.55, shadowOpacity: 0.12)
     }
 }
 

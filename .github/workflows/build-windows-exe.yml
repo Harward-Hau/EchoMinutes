@@ -1,0 +1,61 @@
+name: Build Windows Native EXE
+
+on:
+  push:
+    paths:
+      - 'desktop-windows/**'
+      - '.github/workflows/build-windows-exe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore desktop-windows/EchoMinutes.Desktop/EchoMinutes.Desktop.csproj
+
+      - name: Publish single-file EXE
+        run: >
+          dotnet publish desktop-windows/EchoMinutes.Desktop/EchoMinutes.Desktop.csproj
+          -c Release -r win-x64
+          /p:PublishSingleFile=true
+          /p:SelfContained=true
+          /p:IncludeNativeLibrariesForSelfExtract=true
+          /p:EnableCompressionInSingleFile=true
+          -o desktop-windows/publish
+
+      - name: Rename portable exe
+        run: Copy-Item desktop-windows/publish/EchoMinutes.exe desktop-windows/publish/回声纪要-Windows.exe -Force
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EchoMinutes-Windows-exe
+          path: |
+            desktop-windows/publish/回声纪要-Windows.exe
+            desktop-windows/publish/EchoMinutes.exe
+          if-no-files-found: error
+
+      - name: Publish to Release (v1.0.0-win)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-win
+          name: 回声纪要 Windows 原生桌面端
+          body: |
+            C# / .NET 8 WPF 原生单文件 exe（自带运行时，无需安装，不依赖 Chromium）。
+            下载 `EchoMinutes-Windows.exe` 双击运行；Windows 11 自动启用 Mica 原生玻璃，Windows 10 使用自定义液态玻璃。
+          files: desktop-windows/publish/回声纪要-Windows.exe
+          fail_on_unmatched_files: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

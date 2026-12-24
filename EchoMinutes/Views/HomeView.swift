@@ -6,6 +6,7 @@ struct HomeView: View {
 
     @State private var recordingVM: RecordingViewModel?
     @State private var showSettings = false
+    @State private var showImport = false
     @State private var path: [UUID] = []
 
     var body: some View {
@@ -40,6 +41,9 @@ struct HomeView: View {
             }
             .sheet(isPresented: $showSettings) {
                 SettingsView().environment(settings)
+            }
+            .sheet(isPresented: $showImport) {
+                ImportAudioView().environment(store).environment(settings)
             }
             .fullScreenCover(item: $recordingVM) { vm in
                 RecordingView(vm: vm) {
@@ -108,6 +112,24 @@ struct HomeView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 2)
+
+                Button {
+                    showImport = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "square.and.arrow.down.on.square")
+                        Text("导入本地录音生成纪要")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(Color.white.opacity(0.16), in: Capsule())
+                    .overlay(
+                        Capsule().strokeBorder(Color.white.opacity(0.32), lineWidth: 1)
+                    )
+                }
+                .buttonStyle(.plain)
 
                 HStack(spacing: 6) {
                     featurePill("中英自动")

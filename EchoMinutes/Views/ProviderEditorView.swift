@@ -124,6 +124,20 @@ struct ProviderEditorView: View {
             }
 
             Section {
+                TextField("ASR 接口，如 https://api.openai.com/v1/audio/transcriptions", text: $draft.asrEndpoint)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                TextField("ASR 模型名，如 whisper-1", text: $draft.asrModel)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            } header: {
+                Text("语音转写（导入本地录音时用）")
+            } footer: {
+                Text("填写兼容 OpenAI /audio/transcriptions 的接口后，「导入本地录音」可自动带时间戳转写并生成纪要；留空则仅保存音频，可手动补录原文或基于现场笔记总结。")
+            }
+
+            Section {
                 Button {
                     testConnection()
                 } label: {

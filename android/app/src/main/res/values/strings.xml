@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">回声纪要</string>
+    <string name="channel_recording">录音进行中</string>
+    <string name="channel_recording_desc">显示实时录音状态、计时与识别文本</string>
+</resources>

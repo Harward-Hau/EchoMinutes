@@ -20,4 +20,14 @@ Thumbs.db
 __pycache__/
 *.pyc
 EchoMinutes-iOS-Project.zip
+EchoMinutes-Project.zip
 build/
+
+# Windows / Android build outputs
+desktop-windows/publish/
+desktop-windows/**/bin/
+desktop-windows/**/obj/
+android/.gradle/
+android/local.properties
+android/app/build/
+*.apk

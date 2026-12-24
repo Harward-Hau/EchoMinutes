@@ -1,4 +1,11 @@
-# 设计说明：MDUI / Material 3 简约风 + iOS 17 动态玻璃
+# 设计说明：苹果简洁通透风 + 三端液态玻璃 Liquid Glass
+
+> 三端（iOS / Android / 桌面 Web）统一采用苹果简洁通透的视觉语言与液态玻璃（Liquid Glass）质感：大面积留白、克制的强调色、圆角容器、半透明折射、镜面高光与柔和阴影。动效服务于状态反馈，不做无意义动画。
+>
+> 液态玻璃为跨端手写实现，**不依赖 iOS 26 系统私有 API**，在 iOS 17.6、Android 8.0+ 与现代桌面浏览器上表现一致：
+> - iOS：`EchoMinutes/Views/GlassEffects.swift` 的 `LiquidGlassModifier`（`.ultraThinMaterial` + 镜面高光 + 冷暖色散 + 双层折射描边）
+> - Android：`android/.../ui/theme/LiquidGlass.kt` 的 `Modifier.liquidGlass()` + `AuroraAmbient`（半透明渐层 + 顶部镜面高光 + 内外描边 + 底层极光）
+> - 桌面 Web：`desktop/css/app.css` 的 `.glass` 系列（真实 `backdrop-filter: blur(22px) saturate(180%)` + 镜面高光 + 内描边 + 底层极光）
 
 ## 1. 为什么原生 iOS 不直接引入 MDUI
 
@@ -76,8 +83,14 @@ PDF 排版参考了需求方提供的两份导出样例（原文与纪要）：
 
 实现位于 `Services/PDFReportRenderer.swift`，输出 `纪要_标题.pdf`、`原文_标题.pdf` 与合并版 `纪要原文_标题.pdf`。
 
-## 6. 未来跨端设计
+## 6. 三端统一视觉落地
 
-- 安卓端：Material 3 原生组件（Compose）或内嵌 MDUI Web 页面；
-- 电脑端 / Web 控制台：直接使用 MDUI 2（Web Components），采用本文同一色板与圆角 Token；
-- 共享 `Meeting` JSON 与同步接口（见 `SYNC_API.md`），保证三端信息结构一致。
+| 端 | 玻璃实现 | 主题色板 | 极光环境 |
+| --- | --- | --- | --- |
+| iOS / iPadOS | `LiquidGlassModifier`（`.ultraThinMaterial` + 镜面高光 + 双层折射描边） | `AppTheme.swift` 系统分组背景 + teal/indigo 强调 | `AuroraBackdrop` 漂移光斑 |
+| Android | `Modifier.liquidGlass()` + `GlassCard` | `Theme.kt` `#F2F2F7` 浅灰白 + `#0F766E` 主色（默认关闭动态取色以统一三端） | `AuroraAmbient` 径向光斑 |
+| 桌面 Web | `.glass` 系列 `backdrop-filter` 真实毛玻璃 | `app.css` 覆写 MDUI 变量为苹果语义色 | `body` 固定径向渐变 |
+
+- **Android 技术选型**：采用原生 Kotlin + Jetpack Compose + Material 3，而非内嵌 MDUI Web 页面；保留后台录音、前台服务、语音识别与 Keystore 的原生稳定性，视觉对齐苹果简洁通透风。
+- **桌面端**：使用 MDUI 2（Web Components，离线资源在 `desktop/mdui/` 与 `docs/web/mdui/`），并覆写为与移动端一致的简洁通透风与液态玻璃。
+- **共享契约**：三端共用 `Meeting` JSON v1 与可插拔同步接口（见 `SYNC_API.md`），保证信息结构与视觉体验一致。

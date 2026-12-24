@@ -49,12 +49,7 @@ struct CardStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(AppTheme.cardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.05), lineWidth: 0.6)
-            )
+            .liquidGlass(cornerRadius: 18, tintOpacity: 0.14, specular: 0.42, shadowOpacity: 0.07)
     }
 }
 

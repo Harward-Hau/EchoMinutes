@@ -28,6 +28,9 @@ struct ProviderConfig: Identifiable, Codable, Hashable, Sendable {
     var supportsStreaming: Bool
     var supportsVision: Bool
     var isBuiltIn: Bool
+    /// 可选：云端语音转写接口（导入本地录音生成纪要时使用，兼容 OpenAI /audio/transcriptions）。
+    var asrEndpoint: String = ""
+    var asrModel: String = "whisper-1"
 
     init(
         id: UUID = UUID(),
@@ -38,7 +41,9 @@ struct ProviderConfig: Identifiable, Codable, Hashable, Sendable {
         authStyle: AuthStyle = .bearer,
         supportsStreaming: Bool = true,
         supportsVision: Bool = false,
-        isBuiltIn: Bool = false
+        isBuiltIn: Bool = false,
+        asrEndpoint: String = "",
+        asrModel: String = "whisper-1"
     ) {
         self.id = id
         self.name = name
@@ -49,6 +54,28 @@ struct ProviderConfig: Identifiable, Codable, Hashable, Sendable {
         self.supportsStreaming = supportsStreaming
         self.supportsVision = supportsVision
         self.isBuiltIn = isBuiltIn
+        self.asrEndpoint = asrEndpoint
+        self.asrModel = asrModel
+    }
+
+    var hasAsrConfigured: Bool {
+        !asrEndpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && (authStyle == .none || !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        baseURL = try c.decode(String.self, forKey: .baseURL)
+        model = try c.decode(String.self, forKey: .model)
+        apiKey = try c.decodeIfPresent(String.self, forKey: .apiKey) ?? ""
+        authStyle = try c.decodeIfPresent(AuthStyle.self, forKey: .authStyle) ?? .bearer
+        supportsStreaming = try c.decodeIfPresent(Bool.self, forKey: .supportsStreaming) ?? true
+        supportsVision = try c.decodeIfPresent(Bool.self, forKey: .supportsVision) ?? false
+        isBuiltIn = try c.decodeIfPresent(Bool.self, forKey: .isBuiltIn) ?? false
+        asrEndpoint = try c.decodeIfPresent(String.self, forKey: .asrEndpoint) ?? ""
+        asrModel = try c.decodeIfPresent(String.self, forKey: .asrModel) ?? "whisper-1"
     }
 
     var resolvedEndpoint: URL? {

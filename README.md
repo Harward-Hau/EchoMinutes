@@ -1,13 +1,16 @@
-# 声纪 EchoMinutes（iOS / iPadOS 17+）
+# 声纪 EchoMinutes（iOS / iPadOS 17+ · Android · 桌面 Web 控制台）
 
 [![Build unsigned IPA](https://github.com/Harward-Hau/EchoMinutes/actions/workflows/build-unsigned-ipa.yml/badge.svg)](https://github.com/Harward-Hau/EchoMinutes/actions/workflows/build-unsigned-ipa.yml)
+[![Build Android APK](https://github.com/Harward-Hau/EchoMinutes/actions/workflows/build-android-apk.yml/badge.svg)](https://github.com/Harward-Hau/EchoMinutes/actions/workflows/build-android-apk.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f766e.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-iOS%2017%2B-4b45c7.svg)](#)
+[![Platform](https://img.shields.io/badge/Platform-iOS%20%2F%20Android%20%2F%20Web-4b45c7.svg)](#)
 [![Swift](https://img.shields.io/badge/Swift-5.9%2B-f05138.svg)](#)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.0%2B-7f52ff.svg)](#)
+[![MDUI](https://img.shields.io/badge/MDUI-2.1-0f766e.svg)](#)
 
-一款原生 SwiftUI 录音纪要应用：中英双语实时转写、区分发言人、实时翻译、现场笔记与附件、实时总结、纪要模板、结构导图、AI 追问、云空间资料库，以及双版式（纪要 / 原文）PDF、Word 兼容 RTF 与 Markdown 导出。
+一款跨平台录音纪要应用，**iOS / iPadOS 原生（SwiftUI）+ Android 原生（Kotlin / Jetpack Compose / Material 3）+ 桌面 Web 控制台（MDUI 2）**：中英双语实时转写、区分发言人、实时翻译、**导入本地录音生成纪要**、现场笔记与附件、实时总结、纪要模板、结构导图、AI 追问、云空间资料库，以及双版式（纪要 / 原文）PDF、Word 兼容 RTF 与 Markdown 导出。三端共用同一份 `meeting.json` v1 数据契约与可插拔账号同步框架。
 
-> 最低系统：iOS / iPadOS 17.0。已针对 iPhone 14 Pro Max（iOS 17.6）的灵动岛与动态玻璃效果做适配。
+> 最低系统：iOS / iPadOS 17.0（已针对 iPhone 14 Pro Max / iOS 17.6 的灵动岛与动态玻璃适配）；Android 8.0（API 26）+；桌面端为离线可用的 MDUI 2 Web 应用，双击 `desktop/index.html` 即可运行。
 >
 > 开源仓库：<https://github.com/Harward-Hau/EchoMinutes> · 更新日志：[CHANGELOG.md](CHANGELOG.md) · 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md) · 安全策略：[SECURITY.md](SECURITY.md) · 开源协议：[MIT](LICENSE)
 
@@ -37,6 +40,7 @@
 | 灵动岛 / 锁屏实时活动 | ActivityKit：计时、电平、当前识别文本；结束后显示「已保存到云空间」 |
 | 多模型 | 默认讯飞星火 Spark X2.6；可添加任意 OpenAI 兼容服务（OpenAI、自建网关、本地模型等），支持流式、图片多模态、自定义鉴权方式 |
 | 可选 iCloud 镜像 | 开启 iCloud Documents 能力后，自动把会议文件夹镜像到 iCloud Drive 并在启动时拉取缺失记录 |
+| 导入本地录音生成纪要 | 选择手机 / 电脑里的已有录音（m4a / mp3 / wav / aac / flac / ogg 等），调用云端 ASR 带时间戳转写，再套用模板生成纪要，可直接打开详情编辑与导出；未配置 ASR 时保留音频并支持手动补录原文 / 基于笔记总结 |
 
 ---
 
@@ -181,7 +185,7 @@ EchoMinutes/
 ├── App/                 EchoMinutesApp
 ├── Models/              Meeting、ProviderConfig、RealtimeOptions、SummaryTemplate、AppSettings
 ├── Core/                双语选择、语言检测、时间格式、Markdown 解析、导图、声学特征、说话人聚类、Markdown 文档
-├── Services/            MeetingRecorder、ChatClient、PromptBuilder、SummaryRunner、TitleSuggester、AttachmentService、PDFReportRenderer、RTFExporter、ExportService、MeetingStore、CloudMirrorService、LiveActivityController、KeychainStore、Permissions
+├── Services/            MeetingRecorder、ChatClient、AsrClient、AudioImportService、PromptBuilder、SummaryRunner、TitleSuggester、AttachmentService、PDFReportRenderer、RTFExporter、ExportService、MeetingStore、CloudMirrorService、LiveActivityController、KeychainStore、Permissions
 ├── ViewModels/          RecordingViewModel、MeetingDetailViewModel、AudioPlayerModel
 ├── Views/               Home、CloudSpace、Recording、MeetingDetail、Summary/Transcript/Notes 组件、Settings、ProviderEditor、动态玻璃组件
 └── Resources/           Assets.xcassets（AppIcon、AccentColor）
@@ -191,7 +195,7 @@ EchoMinutesTests/        单元测试（双语选择、端点解析、Markdown/�
 Config/                  Info.plist、Widget plist、Secrets.xcconfig、Secrets.example.xcconfig、可选 iCloud entitlements
 scripts/gen_xcodeproj.py 工程生成脚本
 scripts/build_ipa.sh      Mac 上生成未签名 IPA（unsigned）或导出签名 IPA（export）
-.github/workflows/        GitHub Actions：云端生成未签名 IPA
+.github/workflows/        GitHub Actions：云端生成未签名 IPA、Android Debug APK
 .github/ISSUE_TEMPLATE/   Bug / 功能建议模板与私密安全报告入口
 docs/                    INSTALL_WITHOUT_MAC.md、SYNC_API.md、DESIGN.md
 CHANGELOG.md             更新日志（Keep a Changelog）
@@ -222,19 +226,30 @@ LICENSE                  MIT License
 - **Word 导出**：为 RTF 格式（Word / Pages 可直接打开），不是 `.docx`。
 - **灵动岛**：仅 iPhone 14 Pro / Pro Max 及以上机型在灵动岛显示；其他机型与所有支持机型在锁屏显示实时活动。模拟器通常不显示灵动岛。若系统关闭了 App 的实时活动权限会自动降级。
 - **动态玻璃**：iOS 26 的原生 Liquid Glass 不可用于 iOS 17；本项目使用自定义玻璃材质与动效，兼容 iOS 17.6。
-- **MDUI**：MDUI 是 Web Components 框架，无法直接用于原生 SwiftUI；本项目采用其 Material 3 简约设计语言，后续 Web/桌面/安卓端可直接用 MDUI 统一视觉，见 `docs/DESIGN.md`。
-- **安卓端、电脑端、同账号同步**：不在本次交付范围；已提供同步接口约定、可移植 JSON 结构、`updatedAt` 与 iCloud 镜像基础。
+- **MDUI**：MDUI 是 Web Components 框架，无法直接用于原生 SwiftUI；桌面端控制台使用它构建界面并覆写为与移动端一致的简洁通透视觉，见 `docs/DESIGN.md`。
+- **同账号同步**：三端已内置可插拔同步客户端框架与 `meeting.json` v1 契约，后端服务暂缓，见 `docs/SYNC_API.md`。
 - **隐私**：开启总结/翻译/标题/问答时，发言文本、笔记与附件摘录会发送给你配置的模型服务；请遵守所在组织的数据合规要求。
 
 ---
 
-## 9. 后续路线
+## 9. 三端与后续路线
+
+### 三端工程
+
+| 端 | 目录 | 技术栈 | 运行 / 构建 |
+| --- | --- | --- | --- |
+| iOS / iPadOS | `EchoMinutes/` | SwiftUI + AVFoundation + Speech + ActivityKit | Xcode 或 GitHub Actions `build-unsigned-ipa.yml` |
+| Android | `android/` | Kotlin 2.0 + Jetpack Compose + Material 3 + OkHttp | Android Studio 或 GitHub Actions `build-android-apk.yml` |
+| 桌面 Web 控制台 | `desktop/` | MDUI 2（本地离线资源）+ IndexedDB | 双击 `desktop/index.html` 或任意静态服务器 |
+
+三端共用同一份 `meeting.json` v1 契约、8 类纪要模板、PromptBuilder 语义与可插拔同步框架；视觉统一为简洁通透风与液态玻璃质感（见 `docs/DESIGN.md`）。
+
+### 后续路线
 
 1. 在 Mac 上完成真机编译与回归，补充 UI 测试与长时间录音测试；
 2. 接入同账号服务（见 `docs/SYNC_API.md`）：登录、会议增量同步、音频/附件对象存储、冲突合并；
-3. 安卓端（Kotlin + Compose / Material 3）与电脑端（可用 MDUI 构建统一 Web 界面或原生客户端），复用 `Meeting` JSON 与同步协议；
-4. 更多纪要模板、导出 `.docx`、可选服务端 ASR/声纹分离模型；
-5. 实时活动快捷操作（暂停/标记）、Apple Watch 与桌面小组件。
+3. 更多纪要模板、导出 `.docx`、可选服务端 ASR/声纹分离模型；
+4. 实时活动快捷操作（暂停/标记）、Apple Watch 与桌面小组件。
 
 ---
 
