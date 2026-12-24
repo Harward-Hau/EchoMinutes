@@ -82,16 +82,16 @@ PDF 排版参考了随需求提供的两份导出样例（一份原文、一份�
 
 > 未签名 IPA 不能直接通过微信/邮件点开安装；也不建议使用企业证书或第三方共享签名服务（易掉签、有隐私风险）。灵动岛在 Widget 扩展成功签名并保留时可用；若免费签名因扩展失败，可去掉扩展，其余功能不受影响。
 
-### 首次编译提示
+### 云端构建验证（已完成）
 
-当前交付环境为 Windows，无法运行 `xcodebuild` 或真机编译；已完成以下静态与接口校验：
+本项目已通过 GitHub Actions 实际编译并打包：
 
-- `project.pbxproj` 可被 `pbxproj` 解析器正常加载，3 个 target（App / Widget Extension / 单元测试）与嵌入阶段、依赖关系完整；
-- 48 个 Swift 文件通过 tree-sitter Swift 语法树检查（0 个语法错误）；
-- `Info.plist`、Widget plist、entitlements、Asset Catalog JSON 均可解析，图标文件存在；
-- 星火接口已用 curl 实测（结果见第 4 节）。
+- 运行器：`macos-15-intel`（Xcode 16.4）构建成功；此前 `macos-26`（Xcode 26.6）也完成了全部 Swift 源码编译（仅差一个已修复的辅助方法）；
+- 产物：`build/ipa/EchoMinutes-unsigned.ipa`（未签名，约 1.6 MB，arm64，最低 iOS 17.0，已内嵌 `EchoMinutesWidgets.appex` 与 AppIcon/Assets.car）；
+- 构建过程中修复了：详情页附件预览缺少路径方法、Xcode 16 SDK 的蓝牙选项名兼容问题；
+- CI 只验证编译与打包；真机录音、语音识别、灵动岛与免费签名流程仍需安装后验证。
 
-首次在 Xcode 打开时如出现个别 SDK 签名差异或编译告警，请按 Xcode 提示修正；核心逻辑均附有单元测试（`EchoMinutesTests`，Product → Test 运行）。
+工作流在 `macos-15`、`macos-26`、`macos-15-intel` 三个标签上并行排队，任一运行器可用即开始构建；产物名形如 `EchoMinutes-unsigned-ipa-macos-15-intel`。核心逻辑均附有单元测试（`EchoMinutesTests`，Product → Test 运行）。
 
 ---
 
@@ -213,7 +213,7 @@ LICENSE                  MIT License
 
 ## 8. 已知限制与说明
 
-- **未在 Xcode 中实际编译**：当前环境为 Windows；已做静态校验与接口实测，首次在 Mac 打开可能需要处理个别 SDK 版本差异。
+- **真机端到端验证待补**：CI 已完成编译与未签名 IPA 打包；真机上的录音、语音识别、说话人效果、灵动岛与免费签名流程仍需在设备上验证。
 - **说话人分离**：为端侧轻量声学聚类，不是云端声纹大模型；2–4 人、音色/音高差异明显时效果较好；同性别、音色接近时可能合并或跳变，可手动重命名。首句需要约 0.8 秒语音才会稳定创建新说话人。
 - **转写语言**：实时识别仅中文与英文；其他语言可借助模型做翻译/总结，但实时原文仍以中英为主。
 - **识别准确率**：依赖 Apple 语音识别；优先离线，离线不可用时自动切在线；强噪声、多人同时说话、专业术语会降低准确率。每约 1.5 秒停顿切句，识别结果有约 0.5–1.5 秒显示延迟。

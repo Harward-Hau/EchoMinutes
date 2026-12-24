@@ -11,7 +11,7 @@ body:
     id: version
     attributes:
       label: 版本 / 提交
-      description: App 版本或 Git commit（例如 1.0.0 / 278b385）
+      description: App 版本或 Git commit（例如 1.0.0）
     validations:
       required: true
   - type: input

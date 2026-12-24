@@ -25,7 +25,7 @@
 
 ### 第 1 步：把项目推到 GitHub
 
-项目已经在本地做好 Git 提交（`main` 分支，提交 `278b385`），且 `.gitignore` 排除了 `Config/Secrets.xcconfig`（真实 API Key 不会被上传）、`EchoMinutes-iOS-Project.zip` 和 `.workbuddy-ai/`。
+项目已经在本地做好 Git 提交（`main` 分支），且 `.gitignore` 排除了 `Config/Secrets.xcconfig`（真实 API Key 不会被上传）、`EchoMinutes-iOS-Project.zip` 和 `.workbuddy-ai/`。
 
 1. 打开 `https://github.com/new` 新建一个**空仓库**：
    - Repository name 例如 `EchoMinutes`；
@@ -46,8 +46,8 @@
 ### 第 2 步：运行工作流并下载 IPA
 
 1. 打开 GitHub 仓库页面 → **Actions** → 选择 **Build unsigned IPA** → 点击 **Run workflow** → 再点 **Run workflow**。
-2. 等待约 3–8 分钟。工作流会：复制不含密钥的 `Secrets.example.xcconfig` → 用 GitHub 的 macOS 15 机器上的 Xcode 执行 `bash scripts/build_ipa.sh unsigned` → 上传产物。
-3. 构建完成后进入该次运行页面，底部 **Artifacts** 下载 **EchoMinutes-unsigned-ipa**，解压得到 `EchoMinutes-unsigned.ipa`。
+2. 等待约 3–10 分钟。工作流会：复制不含密钥的 `Secrets.example.xcconfig` → 在 `macos-15` / `macos-26` / `macos-15-intel` 任一可用运行器上用 Xcode 执行 `bash scripts/build_ipa.sh unsigned` → 上传产物。
+3. 构建完成后进入该次运行页面，底部 **Artifacts** 下载名称形如 **EchoMinutes-unsigned-ipa-macos-15-intel** 的产物，解压得到 `EchoMinutes-unsigned.ipa`。
 4. 如果构建失败：点开失败的步骤，把红色报错日志复制出来（尤其是 `xcodebuild` 报错行），发给我继续修。
 
 > 也可让有 Mac 的朋友（无需 Xcode 账号/付费）在项目目录执行 `bash scripts/build_ipa.sh unsigned`，把 `build/ipa/EchoMinutes-unsigned.ipa` 发给你，再走第 3 步。
@@ -113,8 +113,10 @@
 - `scripts/build_ipa.sh`：Mac 上一键生成未签名 IPA（`unsigned`），或付费团队导出签名 IPA（`export`）；
 - `.github/workflows/build-unsigned-ipa.yml`：GitHub Actions 云端生成未签名 IPA；
 - `Config/Secrets.example.xcconfig`：不含密钥的配置模板，云端构建自动使用；
-- 本地 Git 仓库已初始化并完成首个提交（`main`，`278b385`）。
+- 本地 Git 仓库已初始化并完成提交（`main` 分支）；远端仓库：<https://github.com/Harward-Hau/EchoMinutes>。
 
-## 首次编译提醒
+## 构建验证情况
 
-当前项目在 Windows 上完成，未在 Xcode 中实际编译过；GitHub Actions 工作流与构建脚本只做了语法/结构校验，尚未在 GitHub 上实际跑过。如果云端构建出现个别 Swift SDK 版本相关的编译错误，把红色报错日志发给我即可继续修。推荐 Xcode 16 及以上（Xcode 26 需要 macOS Sequoia 15.6+）。
+仓库已通过 GitHub Actions 实际构建成功：`macos-15-intel` 运行器（Xcode 16.4）生成了 `EchoMinutes-unsigned.ipa`（约 1.6 MB，arm64，最低 iOS 17.0，已内嵌 Widget 扩展）；此前 `macos-26`（Xcode 26.6）也完成了全部 Swift 源码编译。工作流在 `macos-15` / `macos-26` / `macos-15-intel` 上并行排队，任一运行器可用即开始构建。
+
+CI 只验证编译与打包；真机上的录音、语音识别、说话人分离、灵动岛与免费签名流程仍需安装后验证。如遇运行问题，把 Xcode 或手机日志发给我即可继续修。

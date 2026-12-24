@@ -36,11 +36,11 @@
 - **动态玻璃与灵动岛**：iOS 17 兼容的 `ultraThinMaterial` 玻璃、渐变极光、流光标题、呼吸录音球与实时声波；ActivityKit 灵动岛 / 锁屏实时活动展示计时、电平与当前识别文本。
 - **多模型接入**：默认接入讯飞星火 Spark X2.6（`https://maas-api.cn-huabei-1.xf-yun.com/v2/chat/completions`）；可添加任意 OpenAI 兼容服务，支持流式 SSE、图片多模态、Bearer / `api-key` / 无鉴权，以及连接测试。API Key 由用户在本地配置，不进入仓库。
 - **可选 iCloud 镜像**：开启 iCloud Documents 能力后自动镜像会议文件夹并在启动时拉取缺失记录；未开启时降级为本机资料库。
-- **工程与开源配套**：Xcode 工程生成脚本、单元测试、GitHub Actions 未签名 IPA 工作流、无 Mac 安装指南、同步接口约定与设计说明、MIT License、更新日志、贡献指南与安全策略。
+- **工程与开源配套**：Xcode 工程生成脚本、单元测试、GitHub Actions 未签名 IPA 工作流（已实际构建成功）、无 Mac 安装指南、同步接口约定与设计说明、MIT License、更新日志、贡献指南与安全策略。
 
 ### 已知问题 Known Issues
 
-- 首次公开版本在 Windows 环境完成开发，Xcode 真机编译与回归测试尚待补充；详见 README「首次编译提示」。
+- 已通过 GitHub Actions 在 Xcode 26.6（macos-26）与 Xcode 16.4（macos-15-intel）上编译并打包出未签名 IPA（arm64，含 Widget 扩展）；真机录音、语音识别、灵动岛与免费签名流程的端到端回归仍待补充。
 - 说话人分离为端侧轻量声学聚类，同性别、音色接近或多人同时讲话时可能需要手动重命名。
 - 实时识别语言仅支持中文与英文。
 - Word 导出为 RTF 格式，不是 `.docx`。
