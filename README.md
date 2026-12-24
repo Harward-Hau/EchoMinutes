@@ -91,7 +91,7 @@ PDF 排版参考了随需求提供的两份导出样例（一份原文、一份�
 - 构建过程中修复了：详情页附件预览缺少路径方法、Xcode 16 SDK 的蓝牙选项名兼容问题；
 - CI 只验证编译与打包；真机录音、语音识别、灵动岛与免费签名流程仍需安装后验证。
 
-工作流在 `macos-15`、`macos-26`、`macos-15-intel` 三个标签上并行排队，任一运行器可用即开始构建；产物名形如 `EchoMinutes-unsigned-ipa-macos-15-intel`。核心逻辑均附有单元测试（`EchoMinutesTests`，Product → Test 运行）。
+工作流固定在 `macos-15` 运行器上构建（Xcode 16.4），产物名 `EchoMinutes-unsigned-ipa`；Xcode 26.6（`macos-26`）同样已验证可编译全部源码。核心逻辑均附有单元测试（`EchoMinutesTests`，Product → Test 运行）。
 
 ---
 

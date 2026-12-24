@@ -40,7 +40,7 @@
 
 ### 已知问题 Known Issues
 
-- 已通过 GitHub Actions 在 Xcode 26.6（macos-26）与 Xcode 16.4（macos-15-intel）上编译并打包出未签名 IPA（arm64，含 Widget 扩展）；真机录音、语音识别、灵动岛与免费签名流程的端到端回归仍待补充。
+- 已通过 GitHub Actions 在 Xcode 16.4（macos-15）与 Xcode 26.6（macos-26）上编译并打包出未签名 IPA（arm64，含 Widget 扩展）；真机录音、语音识别、灵动岛与免费签名流程的端到端回归仍待补充。
 - 说话人分离为端侧轻量声学聚类，同性别、音色接近或多人同时讲话时可能需要手动重命名。
 - 实时识别语言仅支持中文与英文。
 - Word 导出为 RTF 格式，不是 `.docx`。
