@@ -19,6 +19,10 @@ public partial class MainWindow : Window
     private string _tab = "minutes";
     private readonly List<(string Role, string Text)> _qa = new();
     private DispatcherTimer? _toastTimer;
+    private AudioCapture? _capture;
+    private DispatcherTimer? _recordTimer;
+    private bool _isRecording;
+    private bool _isBusy;
 
     public MainWindow()
     {
@@ -195,9 +199,104 @@ public partial class MainWindow : Window
     private ProviderConfig? ActiveProvider =>
         _settings.Providers.FirstOrDefault(p => p.Id == _settings.ActiveProviderID) ?? _settings.Providers.FirstOrDefault();
 
+    // ---- 麦克风录音 ----
+    private void BtnToggleRecord_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_isRecording)
+        {
+            try
+            {
+                _capture?.Dispose();
+                _capture = new AudioCapture();
+                _capture.OnLevel = lv => Dispatcher.Invoke(() =>
+                {
+                    TxtRecordStatus.Text = $"正在录音 · {MeetingStore.MeetingDocuments.Dur(_capture.ElapsedSeconds)} · 音量 {Math.Round(lv * 100)}%（点「停止并生成纪要」结束）";
+                });
+                _capture.Start();
+                _isRecording = true;
+                BtnToggleRecord.Content = "■ 停止并生成纪要";
+                TxtRecordStatus.Visibility = Visibility.Visible;
+                TxtRecordStatus.Text = "正在录音…";
+                _recordTimer?.Stop();
+                _recordTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                _recordTimer.Tick += (_, _) =>
+                {
+                    if (_capture != null)
+                        TxtRecordStatus.Text = $"正在录音 · {MeetingStore.MeetingDocuments.Dur(_capture.ElapsedSeconds)}";
+                };
+                _recordTimer.Start();
+                Toast("已开始电脑麦克风录音");
+            }
+            catch (Exception ex)
+            {
+                _isRecording = false;
+                _capture?.Dispose();
+                _capture = null;
+                TxtRecordStatus.Visibility = Visibility.Visible;
+                TxtRecordStatus.Text = "麦克风启动失败：" + ex.Message;
+                Toast("无法启动麦克风：" + ex.Message);
+            }
+        }
+        else
+        {
+            _ = StopRecordingAndProcessAsync();
+        }
+    }
+
+    private async Task StopRecordingAndProcessAsync()
+    {
+        _recordTimer?.Stop();
+        _isRecording = false;
+        BtnToggleRecord.Content = "● 开始电脑麦克风录音";
+        var cap = _capture;
+        _capture = null;
+        if (cap == null) return;
+
+        var p = ActiveProvider;
+        string title = "录音 · " + DateTime.Now.ToString("MM-dd HH:mm");
+        var meeting = new Meeting
+        {
+            Title = title,
+            AudioFileName = "audio.wav",
+            MinutesTitle = $"{title}纪要",
+            TranscriptTitle = $"{title}原文",
+            ProviderName = p?.Name, ModelName = p?.Model
+        };
+        var dest = Path.Combine(_store.DirectoryFor(meeting.Id), meeting.AudioFileName);
+        Directory.CreateDirectory(_store.DirectoryFor(meeting.Id));
+
+        double duration;
+        try { duration = cap.StopToFile(dest); }
+        catch (Exception ex)
+        {
+            cap.Dispose();
+            TxtRecordStatus.Text = "保存录音文件失败：" + ex.Message;
+            Toast("保存录音失败：" + ex.Message);
+            return;
+        }
+        cap.Dispose();
+        meeting.Duration = duration;
+        if (duration < 0.4)
+        {
+            TxtRecordStatus.Text = "录音时长过短，未生成会议。";
+            Toast("录音太短，未保存");
+            return;
+        }
+
+        _store.Upsert(meeting);
+        _meetings = _store.LoadAll();
+        RenderList();
+        Select(meeting.Id);
+        TxtRecordStatus.Text = "录音已保存（" + MeetingStore.MeetingDocuments.Dur(duration) + "），正在转写并生成纪要…";
+        await TranscribeAndSummarizeAsync(meeting, "录音已保存");
+        if (_current?.Id == meeting.Id)
+            TxtRecordStatus.Text = "处理完成 · " + MeetingStore.MeetingDocuments.Dur(duration);
+    }
+
     // ---- 导入本地录音 ----
     private async void BtnImportAudio_Click(object sender, RoutedEventArgs e)
     {
+        if (_isBusy) { Toast("上一个转写任务正在处理中，请稍候"); return; }
         var dlg = new OpenFileDialog
         {
             Title = "选择本地录音文件",
@@ -205,7 +304,6 @@ public partial class MainWindow : Window
         };
         if (dlg.ShowDialog() != true) return;
         var src = dlg.FileName;
-        Toast("正在导入并转写…");
         try
         {
             var p = ActiveProvider;
@@ -222,35 +320,104 @@ public partial class MainWindow : Window
             };
             var dest = Path.Combine(_store.DirectoryFor(meeting.Id), meeting.AudioFileName);
             File.Copy(src, dest, true);
-            var note = "";
-
-            if (p != null && p.HasAsr)
-            {
-                var (utterances, lang) = await ChatClient.Transcribe(p, dest, Path.GetFileName(src));
-                meeting.Utterances = utterances;
-                note = $"已转写 {utterances.Count} 句（{lang}）";
-            }
-            else note = "已保存音频；未配置 ASR 接口，可手动补录原文或基于笔记总结。";
-
-            if (meeting.Utterances.Count > 0 && p != null)
-            {
-                try
-                {
-                    var sb = new System.Text.StringBuilder();
-                    await ChatClient.Stream(p, PromptBuilder.Summary(meeting, _settings.Options), d => sb.Append(d));
-                    meeting.Summary = sb.ToString();
-                    meeting.SummaryUpdatedAt = DateTime.UtcNow;
-                    note += "；已生成纪要";
-                }
-                catch (Exception ex) { note += "；纪要生成失败：" + ex.Message; }
-            }
             _store.Upsert(meeting);
             _meetings = _store.LoadAll();
             RenderList();
             Select(meeting.Id);
-            Toast("导入完成：" + note);
+            await TranscribeAndSummarizeAsync(meeting, "导入完成");
         }
         catch (Exception ex) { Toast("导入失败：" + ex.Message); }
+    }
+
+    /// <summary>统一转写并生成纪要：配置了云端 ASR 时优先云端；未配置或云端失败时自动尝试 Windows 本地系统语音识别兜底。</summary>
+    private async Task TranscribeAndSummarizeAsync(Meeting meeting, string prefix)
+    {
+        _isBusy = true;
+        var p = ActiveProvider;
+        var notes = new List<string>();
+        List<TranscriptUtterance> utterances = new();
+
+        try
+        {
+            var audioPath = Path.Combine(_store.DirectoryFor(meeting.Id), meeting.AudioFileName ?? "audio.wav");
+            Toast("正在转写音频…");
+            if (p != null && p.HasAsr)
+            {
+                try
+                {
+                    var (u, lang) = await ChatClient.Transcribe(p, audioPath, Path.GetFileName(audioPath));
+                    if (u.Count > 0)
+                    {
+                        utterances = u;
+                        notes.Add($"云端已转写 {u.Count} 句（{lang}）");
+                    }
+                    else notes.Add("云端 ASR 未返回文字，尝试系统本地识别");
+                }
+                catch (Exception ex) { notes.Add("云端 ASR 未完成（" + ex.Message + "），尝试本地识别"); }
+            }
+
+            if (utterances.Count == 0)
+            {
+                Toast("正在使用 Windows 本地语音识别转写…");
+                try
+                {
+                    var (u, engineLabel) = await LocalSpeechTranscriber.TranscribeAsync(audioPath, _settings.Options.RecognitionMode);
+                    utterances = u;
+                    notes.Add($"本地已转写 {u.Count} 句（{engineLabel}）");
+                }
+                catch (Exception ex)
+                {
+                    notes.Add(ex.Message);
+                }
+            }
+
+            if (utterances.Count > 0)
+            {
+                meeting.Utterances = utterances;
+                _store.Upsert(meeting);
+                if (_current?.Id == meeting.Id) RenderTranscript();
+            }
+        }
+        finally { _isBusy = false; }
+
+        if (meeting.Utterances.Count > 0 && p != null &&
+            (p.AuthStyle == AuthStyle.none || !string.IsNullOrWhiteSpace(p.ApiKey)))
+        {
+            Toast("原文已就绪，正在生成纪要…");
+            try
+            {
+                var sb = new System.Text.StringBuilder();
+                await ChatClient.Stream(p, PromptBuilder.Summary(meeting, _settings.Options), d => sb.Append(d));
+                meeting.Summary = sb.ToString();
+                meeting.SummaryUpdatedAt = DateTime.UtcNow;
+                notes.Add("已生成纪要");
+            }
+            catch (Exception ex) { notes.Add("纪要生成失败：" + ex.Message); }
+            _store.Upsert(meeting);
+            if (_current?.Id == meeting.Id) ShowDetail(meeting);
+        }
+        else if (meeting.Utterances.Count > 0)
+        {
+            notes.Add("原文已生成；填写模型 API Key 后点「重新生成纪要」即可");
+        }
+
+        _meetings = _store.LoadAll();
+        RenderList();
+        Toast(prefix + "：" + string.Join("；", notes));
+    }
+
+    private async void BtnTranscribeAudio_Click(object sender, RoutedEventArgs e)
+    {
+        if (_current == null) { Toast("请先选择一个会议"); return; }
+        if (string.IsNullOrEmpty(_current.AudioFileName)) { Toast("当前会议没有可转写的音频文件"); return; }
+        var audioPath = Path.Combine(_store.DirectoryFor(_current.Id), _current.AudioFileName);
+        if (!File.Exists(audioPath)) { Toast("找不到录音文件"); return; }
+        if (_current.Utterances.Count > 0)
+        {
+            var confirm = MessageBox.Show("将重新识别这段录音并替换当前全部原文（随后自动生成纪要），是否继续？", "重新识别音频", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes) return;
+        }
+        await TranscribeAndSummarizeAsync(_current, "转写完成");
     }
 
     // ---- 纪要 / 标题 / 问答 ----
@@ -454,4 +621,16 @@ public partial class MainWindow : Window
     private void BtnMaximize_Click(object sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (_isRecording)
+        {
+            e.Cancel = true;
+            MessageBox.Show("正在录音中，请先点击「停止并生成纪要」后再关闭窗口，以免丢失录音。", "录音进行中", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        try { _capture?.Dispose(); } catch { }
+        base.OnClosing(e);
+    }
 }

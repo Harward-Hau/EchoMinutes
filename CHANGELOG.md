@@ -8,6 +8,10 @@
 
 ### 修复 Fixed
 
+- **Windows 原生桌面端（WPF）新增麦克风直录与本地系统语音识别兜底**：
+  - 新增 `AudioCapture`（基于 NAudio `WaveInEvent` 16kHz 单声道 PCM 采集、实时电平回调、停止写出标准 WAV），主窗口左侧新增「开始电脑麦克风录音 / 停止并生成纪要」按钮、计时与音量显示；录音中关闭窗口会提示先停止以免丢失音频。
+  - 新增 `LocalSpeechTranscriber`（基于 NAudio `MediaFoundationReader` 解码 m4a/mp3/wav 等并重采样为 16kHz mono WAV，按 30 秒切片交给系统 `System.Speech` `SpeechRecognitionEngine` + `DictationGrammar` 异步连续识别，按字符比例分配时间戳并聚合为带时间戳逐句原文），不依赖云端 ASR 接口或 API Key。已在本机用中文 TTS 生成测试语音实测：识别引擎 `MS-2052-80-DESK` 在 0.74 秒内完成识别并正确输出中文文本；单文件 exe 本地 `dotnet publish` 与真实启动冒烟测试（主窗口正常出现）通过。
+  - 导入本地录音与电脑直录统一走「云端 ASR 优先 → Windows 本地识别兜底 → 模型生成纪要」；详情页「原文」页新增「从录音识别原文」按钮（已有原文时先确认再替换）。
 - **导入本地录音后无法转原文 / 无法生成纪要（iOS / Android）**：
   - iOS 新增 `LocalFileTranscriber`：使用 Apple 系统自带 `SFSpeechURLRecognitionRequest` 本地文件识别（先把音频统一转成 16kHz 单声道 wav 并每 40 秒切片，再按停顿与长度聚合为带时间戳的逐句原文），**不需要填写任何云端 ASR 接口**；`AudioImportService` 改为「已配置云端 ASR 优先，未配置或失败自动回退系统本地识别」；转写成功后自动套模板生成纪要。
   - iOS 详情页（纪要页与原文页）新增「转写音频为原文 / 重新识别音频」按钮（带进度与结果提示，已有原文时需确认后替换），转写完成自动刷新纪要；失败页增加「重新尝试录音」。

@@ -65,8 +65,8 @@
               </Border.Background>
               <StackPanel>
                 <TextBlock Text="✦ 让每一次对话都有迹可循" Foreground="#CCFFFFFF" FontSize="10" FontWeight="SemiBold"/>
-                <TextBlock Text="把已有录音\n变成结构化纪要" Foreground="White" FontSize="20" FontWeight="Bold" Margin="0,10,0,6" LineHeight="28"/>
-                <TextBlock Text="云端转写 · 区分发言人 · 模板总结 · 中英互译" Foreground="#D6FFFFFF" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                <TextBlock Text="随时录音或导入音频\n一键生成结构化纪要" Foreground="White" FontSize="19" FontWeight="Bold" Margin="0,10,0,6" LineHeight="26"/>
+                <TextBlock Text="麦克风直录 · 本地/云端转写 · 模板总结" Foreground="#D6FFFFFF" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,12"/>
                 <Button Content="＋ 导入本地录音生成纪要" Style="{StaticResource GlassButton}" HorizontalAlignment="Stretch" Click="BtnImportAudio_Click">
                   <Button.Background>
                     <SolidColorBrush Color="#E6FFFFFF"/>
@@ -75,6 +75,13 @@
                     <SolidColorBrush Color="#0F766E"/>
                   </Button.Foreground>
                 </Button>
+                <Button x:Name="BtnToggleRecord" Content="● 开始电脑麦克风录音" Margin="0,8,0,0" Padding="12,7"
+                        HorizontalAlignment="Stretch" Click="BtnToggleRecord_Click">
+                  <Button.Background><SolidColorBrush Color="#40FFFFFF"/></Button.Background>
+                  <Button.Foreground><SolidColorBrush Color="White"/></Button.Foreground>
+                </Button>
+                <TextBlock x:Name="TxtRecordStatus" Text="" Foreground="#E0FFFFFF" FontSize="11"
+                           TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
               </StackPanel>
             </Border>
 
@@ -145,6 +152,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                       <TextBox x:Name="TxtManualUtterance" Style="{StaticResource EmInput}" Width="360" Margin="0,0,8,0" ToolTip="手动补录一句原文"/>
                       <Button Content="添加" Style="{StaticResource GlassTonalButton}" Click="BtnAddUtterance_Click"/>
+                      <Button Content="从录音识别原文" Style="{StaticResource GlassTonalButton}" Margin="8,0,0,0" Click="BtnTranscribeAudio_Click"/>
                     </StackPanel>
                     <ItemsControl x:Name="UtteranceList"/>
                   </StackPanel>
